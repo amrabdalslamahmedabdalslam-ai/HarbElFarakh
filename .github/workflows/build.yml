@@ -16,11 +16,11 @@ jobs:
       - name: Build Release APK
         run: gradle assembleRelease
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk HarbElFarakh_v6.7.apk
+        run: cp app/build/outputs/apk/release/app-release.apk HarbElFarakh_v6.8.apk
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.7
-          name: "حرب الفراخ الإصدار v6.7 (توقيع ثابت + أداء 60 FPS)"
+          tag_name: v6.8
+          name: "حرب الفراخ الإصدار v6.8 (توقيع ثابت + أداء 60 FPS)"
           body: "بناء رسمي بتوقيع ثابت للحفاظ على المستوى مع كل تحديث."
-          files: HarbElFarakh_v6.7.apk
+          files: HarbElFarakh_v6.8.apk
