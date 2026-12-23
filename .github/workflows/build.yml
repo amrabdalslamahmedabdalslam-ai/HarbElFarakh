@@ -10,6 +10,8 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       - uses: android-actions/setup-android@v3
+      - name: Generate Keystore
+        run: keytool -genkey -v -keystore mykey.jks -keyalg RSA -keysize 2048 -validity 10000 -alias mykey -storepass 123456 -keypass 123456 -dname "CN=GeoAMR, OU=Dev, O=GeoAMR, L=Cairo, S=Egypt, C=EG"
       - name: Build Release APK
         run: gradle assembleRelease
       - name: Upload APK
