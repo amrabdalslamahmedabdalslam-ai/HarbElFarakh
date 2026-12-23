@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
                     if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; beep(27, 60); return true; }
                     return true;
                 }
-                if (state == 3) {
+    if (state == 3) {
                 drawChicken3D(c, w/2f + (float)Math.cos(f*0.04)*220, h*0.26f + (float)Math.sin(f*0.04)*45, 1.35f, 0);
                 p.setShader(new LinearGradient(0, h*0.18f, 0, h*0.36f, Color.YELLOW, Color.rgb(255, 50, 0), Shader.TileMode.CLAMP));
                 p.setTextSize(68); p.setFakeBoldText(true); c.drawText("CHICKEN", w/2f, h*0.25f, p); c.drawText("INVADERS", w/2f, h*0.33f, p);
@@ -254,33 +254,6 @@ public class MainActivity extends Activity {
                 c.drawCircle(sx, sy, sz, p);
             }
             p.setTextAlign(Paint.Align.CENTER);
-            if (state == 3) {
-                    if (tx < 230 && ty < 120) { beep(27, 60); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) { int nl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nl = Math.min(200, i+1); startLevel(nl, w, h); beep(27, 60); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; beep(24, 30); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; beep(27, 60); return true; }
-                    return true;
-                }
-                if (state == 3) {
-                drawChicken3D(c, w/2f + (float)Math.cos(f*0.04)*220, h*0.26f + (float)Math.sin(f*0.04)*45, 1.35f, 0);
-                p.setShader(new LinearGradient(0, h*0.18f, 0, h*0.36f, Color.YELLOW, Color.rgb(255, 50, 0), Shader.TileMode.CLAMP));
-                p.setTextSize(68); p.setFakeBoldText(true); c.drawText("CHICKEN", w/2f, h*0.25f, p); c.drawText("INVADERS", w/2f, h*0.33f, p);
-                p.setShader(null); p.setFakeBoldText(false);
-                p.setColor(Color.WHITE); p.setTextSize(36); c.drawText("حرب الفراخ في الفضاء - GeoAMR", w/2f, h*0.39f, p);
-                p.setColor(Color.CYAN); p.setTextSize(30); c.drawText("الرصيد: " + coins + "$   |   النقاط: " + score, w/2f, h*0.44f, p);
-                String[] btns = {"ابدأ المغامرة 🚀", "اختيار المرحلة (200)", "المتجر والترقية"};
-                float[] bys = {h*0.56f, h*0.69f, h*0.82f};
-                int[] bCols = {Color.rgb(0, 180, 90), Color.rgb(25, 75, 160), Color.rgb(210, 110, 0)};
-                for (int b=0; b<3; b++) {
-                    p.setColor(bCols[b]); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(Color.CYAN); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p); p.setStyle(Paint.Style.FILL);
-                    p.setColor(Color.WHITE); p.setTextSize(36); c.drawText(btns[b], w/2f, bys[b]+12, p);
-                }
-                p.setTextSize(40); c.drawText(muted ? "🔇" : "🔊", w-65, 75, p);
-                p.setColor(Color.rgb(30, 136, 229)); c.drawRoundRect(20, 25, 220, 95, 15, 15, p);
-                p.setColor(Color.WHITE); p.setTextSize(26); c.drawText("تحديث 🔄", 120, 68, p);
-                c.restore(); postInvalidateDelayed(16); return;
-            }
             if (state == 0) {
                 p.setColor(Color.YELLOW); p.setTextSize(50); c.drawText("حرب الفراخ 3D في الفضاء", w/2f, 82, p);
                 p.setColor(Color.LTGRAY); p.setTextSize(28); c.drawText("تطوير: GeoAMR", w/2f, 120, p);
