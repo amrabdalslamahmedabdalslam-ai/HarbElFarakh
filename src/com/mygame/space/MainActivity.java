@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
             curLvl = lvl; lives = pLives[selPlane]; weapon = 1; hitsTaken = 0; shieldT = 90; laserT = 0;
             px = w / 2f; py = h - 180; lastPx = px; bankAngle = 0;
             over = false; win = false; boss = false; chk.clear(); bul.clear(); eggs.clear(); gift.clear(); rocks.clear();
-            waveType = lvl % 4; // 0: صفوف, 1: متموج, 2: دائري, 3: نيزك + فراخ
+            waveType = lvl % 4;
             int rows = Math.min(5, 2 + (lvl / 15)), hpPerChicken = 10 + (lvl * 7);
             for(int row=0; row<rows; row++)
                 for(int col=0; col<5; col++) {
@@ -149,7 +149,6 @@ public class MainActivity extends Activity {
             p.setColor(bType==2 ? Color.rgb(190,235,255) : Color.WHITE);
             c.drawOval(x-31*sc, y-28*sc, x+31*sc, y+32*sc, p);
             p.setColor(Color.RED);
-            c.drawCircle(x, y-34*sc, 9*sc, p); c.drawCircle(x-10*sc, y-30*sc, 7*sc, cat << 'EOF' >> src/com/mygame/space/MainActivity.java
             c.drawCircle(x, y-34*sc, 9*sc, p); c.drawCircle(x-10*sc, y-30*sc, 7*sc, p); c.drawCircle(x+10*sc, y-30*sc, 7*sc, p);
             p.setColor(Color.BLACK); c.drawCircle(x-11*sc, y-10*sc, 4.5f*sc, p); c.drawCircle(x+11*sc, y-10*sc, 4.5f*sc, p);
             p.setColor(Color.rgb(255, 170, 0)); c.drawOval(x-11*sc, y-3*sc, x+11*sc, y+10*sc, p);
@@ -328,32 +327,8 @@ public class MainActivity extends Activity {
             p.setColor(Color.RED); c.drawText("♥"+lives, w-155, 68, p);
             p.setTextSize(38); c.drawText(muted ? "🔇" : "🔊", w-65, 72, p);
             if (nukes > 0) { p.setColor(Color.rgb(220, 40, 40)); c.drawCircle(85, h-110, 62, p); p.setColor(Color.WHITE); p.setTextSize(28); c.drawText("نووي " + nukes, 35, h-102, p); }
-            postInvalidateDelaycat << 'EOF' >> src/com/mygame/space/MainActivity.java
-            else {
-                bossX+=bossDir; if(bossX>w-140 || bossX<140) bossDir=-bossDir;
-                bossShield = (bossType == 2 && (f % 160) < 55);
-                if (bossType == 1) { laserT++; if (laserT % 130 > 85) { p.setColor(Color.argb(180, 255, 0, 80)); c.drawRect(bossX-25, 280, bossX+25, h, p); if (Math.abs(px - bossX) < 55 && shieldT <= 0 && f % 10 == 0) { lives--; hitsTaken++; shake=25; if(lives<=0) over=true; } } }
-                if(f%15==0) { eggs.add(new float[]{bossX-55, 290, bossType==0?1:0, 12f}); eggs.add(new float[]{bossX+55, 290, 0, 12f}); }
-                drawChicken(c, bossX, 220, 2.8f, bossType);
-                if (shellHp > 0) {
-                    p.setColor(Color.argb(170, 255, 248, 225)); c.drawOval(bossX-125, 95, bossX+125, 345, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setColor(Color.WHITE); c.drawOval(bossX-125, 95, bossX+125, 345, p); p.setStyle(Paint.Style.FILL);
-                }
-                p.setColor(Color.DKGRAY); c.drawRect(w/2f-180, 85, w/2f+180, 102, p);
-                p.setColor(shellHp > 0 ? Color.WHITE : (bossShield ? Color.BLUE : Color.GREEN));
-                float ratio = shellHp > 0 ? (float)shellHp/shellMax : (float)bossHp/bossMax;
-                c.drawRect(w/2f-180, 85, w/2f-180+(360f*ratio), 102, p);
-                for(Iterator<float[]> bi=bul.iterator(); bi.hasNext();) {
-                    float[] b=bi.next();
-                    if(Math.abs(b[0]-bossX)<115 && Math.abs(b[1]-220)<115) {
-                        bi.remove();
-                        if (shellHp > 0) { shellHp -= getPwr(selPlane); shake=6; boom(b[0], b[1], Color.WHITE, 6); if(shellHp<=0) boom(bossX, 220, Color.WHITE, 35); }
-                        else if (!bossShield) { bossHp -= getPwr(selPlane); shake=8; boom(b[0], b[1], Color.rgb(255,140,0), 7); }
-                        else boom(b[0], b[1], Color.CYAN, 4);
-                        if(bossHp<=0) { coins += 70 + curLvl*15; win = true; shake=35; beep(27, 120); boom(bossX, 220, Color.YELLOW, 40); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); break; }
-                    }
-                }
-            }
+            postInvalidateDelay
+cat << 'EOF' >> src/com/mygame/space/MainActivity.java
             for(Iterator<float[]> it=eggs.iterator(); it.hasNext();) {
                 float[] eg=it.next(); eg[3] += 0.65f; eg[1] += eg[3];
                 p.setColor(eg[2]==1 ? Color.RED : Color.rgb(255,248,225)); c.drawOval(eg[0]-12,eg[1]-16,eg[0]+12,eg[1]+16,p);
