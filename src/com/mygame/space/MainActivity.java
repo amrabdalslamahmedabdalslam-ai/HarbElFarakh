@@ -110,34 +110,24 @@ public class MainActivity extends Activity {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
                 if (state == 3) {
                     if (tx < 230 && ty < 120) { beep(27, 60); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) {
-                        int nextLvl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nextLvl = Math.min(200, i+1);
-                        startLevel(nextLvl, w, h); beep(27, 60); return true;
-                    }
+                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) { int nl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nl = Math.min(200, i+1); startLevel(nl, w, h); beep(27, 60); return true; }
                     if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; beep(24, 30); return true; }
                     if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; beep(27, 60); return true; }
                     return true;
                 }
                 if (state == 3) {
-                // رسم دجاجة فضائية تحلق حول الشعار
                 drawChicken3D(c, w/2f + (float)Math.cos(f*0.04)*220, h*0.26f + (float)Math.sin(f*0.04)*45, 1.35f, 0);
-                // الشعار الناري المجسم بأسلوب Chicken Invaders
                 p.setShader(new LinearGradient(0, h*0.18f, 0, h*0.36f, Color.YELLOW, Color.rgb(255, 50, 0), Shader.TileMode.CLAMP));
-                p.setTextSize(68); p.setFakeBoldText(true);
-                c.drawText("CHICKEN", w/2f, h*0.25f, p);
-                c.drawText("INVADERS", w/2f, h*0.33f, p);
+                p.setTextSize(68); p.setFakeBoldText(true); c.drawText("CHICKEN", w/2f, h*0.25f, p); c.drawText("INVADERS", w/2f, h*0.33f, p);
                 p.setShader(null); p.setFakeBoldText(false);
                 p.setColor(Color.WHITE); p.setTextSize(36); c.drawText("حرب الفراخ في الفضاء - GeoAMR", w/2f, h*0.39f, p);
                 p.setColor(Color.CYAN); p.setTextSize(30); c.drawText("الرصيد: " + coins + "$   |   النقاط: " + score, w/2f, h*0.44f, p);
-
-                // أزرار القائمة الرئيسية المتوهجة
                 String[] btns = {"ابدأ المغامرة 🚀", "اختيار المرحلة (200)", "المتجر والترقية"};
                 float[] bys = {h*0.56f, h*0.69f, h*0.82f};
                 int[] bCols = {Color.rgb(0, 180, 90), Color.rgb(25, 75, 160), Color.rgb(210, 110, 0)};
                 for (int b=0; b<3; b++) {
                     p.setColor(bCols[b]); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(Color.CYAN);
-                    c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p); p.setStyle(Paint.Style.FILL);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(Color.CYAN); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p); p.setStyle(Paint.Style.FILL);
                     p.setColor(Color.WHITE); p.setTextSize(36); c.drawText(btns[b], w/2f, bys[b]+12, p);
                 }
                 p.setTextSize(40); c.drawText(muted ? "🔇" : "🔊", w-65, 75, p);
@@ -245,19 +235,13 @@ public class MainActivity extends Activity {
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.82f; if(shake<1) shake=0; }
             c.drawColor(Color.rgb(3, 5, 15));
-
-            // سديم مجري وكواكب ثلاثية الأبعاد في الخلفية
             p.setShader(new RadialGradient(w*0.25f, h*0.3f, w*0.6f, Color.argb(45, 110, 40, 180), Color.TRANSPARENT, Shader.TileMode.CLAMP));
             c.drawCircle(w*0.25f, h*0.3f, w*0.6f, p);
-            p.setShader(new RadialGradient(w*0.8f, h*0.7f, w*0.5f, Color.argb(40, 0, 120, 200), Color.TRANSPARENT, Shader.TileMode.CLAMP));
-            c.drawCircle(w*0.8f, h*0.7f, w*0.5f, p);
-            // كوكب 3D بحلقات في الخلفية
-            float pyPlanet = (f * 0.4f) % (h + 400) - 200;
-            p.setShader(new RadialGradient(w*0.82f - 15, pyPlanet - 15, 65, Color.rgb(220, 150, 90), Color.rgb(60, 25, 10), Shader.TileMode.CLAMP));
-            c.drawCircle(w*0.82f, pyPlanet, 55, p); p.setShader(null);
+            float pyP = (f * 0.4f) % (h + 400) - 200;
+            p.setShader(new RadialGradient(w*0.82f - 15, pyP - 15, 65, Color.rgb(220, 150, 90), Color.rgb(60, 25, 10), Shader.TileMode.CLAMP));
+            c.drawCircle(w*0.82f, pyP, 55, p); p.setShader(null);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(7); p.setColor(Color.argb(110, 210, 180, 140));
-            c.drawOval(w*0.82f - 95, pyPlanet - 18, w*0.82f + 95, pyPlanet + 18, p); p.setStyle(Paint.Style.FILL);
-
+            c.drawOval(w*0.82f - 95, pyP - 18, w*0.82f + 95, pyP + 18, p); p.setStyle(Paint.Style.FILL);
             // محرك نجوم الفضاء ثلاثية الأبعاد (3D Starfield Projection)
             float cx = w / 2f, cy = h / 2f;
             for(float[] s : stars3D) {
@@ -272,34 +256,24 @@ public class MainActivity extends Activity {
             p.setTextAlign(Paint.Align.CENTER);
             if (state == 3) {
                     if (tx < 230 && ty < 120) { beep(27, 60); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) {
-                        int nextLvl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nextLvl = Math.min(200, i+1);
-                        startLevel(nextLvl, w, h); beep(27, 60); return true;
-                    }
+                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) { int nl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nl = Math.min(200, i+1); startLevel(nl, w, h); beep(27, 60); return true; }
                     if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; beep(24, 30); return true; }
                     if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; beep(27, 60); return true; }
                     return true;
                 }
                 if (state == 3) {
-                // رسم دجاجة فضائية تحلق حول الشعار
                 drawChicken3D(c, w/2f + (float)Math.cos(f*0.04)*220, h*0.26f + (float)Math.sin(f*0.04)*45, 1.35f, 0);
-                // الشعار الناري المجسم بأسلوب Chicken Invaders
                 p.setShader(new LinearGradient(0, h*0.18f, 0, h*0.36f, Color.YELLOW, Color.rgb(255, 50, 0), Shader.TileMode.CLAMP));
-                p.setTextSize(68); p.setFakeBoldText(true);
-                c.drawText("CHICKEN", w/2f, h*0.25f, p);
-                c.drawText("INVADERS", w/2f, h*0.33f, p);
+                p.setTextSize(68); p.setFakeBoldText(true); c.drawText("CHICKEN", w/2f, h*0.25f, p); c.drawText("INVADERS", w/2f, h*0.33f, p);
                 p.setShader(null); p.setFakeBoldText(false);
                 p.setColor(Color.WHITE); p.setTextSize(36); c.drawText("حرب الفراخ في الفضاء - GeoAMR", w/2f, h*0.39f, p);
                 p.setColor(Color.CYAN); p.setTextSize(30); c.drawText("الرصيد: " + coins + "$   |   النقاط: " + score, w/2f, h*0.44f, p);
-
-                // أزرار القائمة الرئيسية المتوهجة
                 String[] btns = {"ابدأ المغامرة 🚀", "اختيار المرحلة (200)", "المتجر والترقية"};
                 float[] bys = {h*0.56f, h*0.69f, h*0.82f};
                 int[] bCols = {Color.rgb(0, 180, 90), Color.rgb(25, 75, 160), Color.rgb(210, 110, 0)};
                 for (int b=0; b<3; b++) {
                     p.setColor(bCols[b]); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(Color.CYAN);
-                    c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p); p.setStyle(Paint.Style.FILL);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(Color.CYAN); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p); p.setStyle(Paint.Style.FILL);
                     p.setColor(Color.WHITE); p.setTextSize(36); c.drawText(btns[b], w/2f, bys[b]+12, p);
                 }
                 p.setTextSize(40); c.drawText(muted ? "🔇" : "🔊", w-65, 75, p);
@@ -320,9 +294,8 @@ public class MainActivity extends Activity {
                 }
                 p.setColor(Color.rgb(60, 80, 130)); c.drawRoundRect(60, h-270, w/2f-20, h-190, 20, 20, p); c.drawRoundRect(w/2f+20, h-270, w-60, h-190, 20, 20, p);
                 p.setColor(Color.WHITE); p.setTextSize(34); c.drawText("< اللي فات", w*0.28f, h-220, p); c.drawText("اللي جاي >", w*0.72f, h-220, p);
-                p.setColor(Color.rgb(100, 110, 130)); c.drawRoundRect(60, h-155, w/2f-20, h-65, 22, 22, p);
-                p.setColor(Color.rgb(0, 200, 100)); c.drawRoundRect(w/2f+20, h-155, w-60, h-65, 22, 22, p);
-                p.setColor(Color.WHITE); p.setTextSize(34); c.drawText("الرئيسية", w*0.28f, h-98, p); c.drawText("المتجر", w*0.72f, h-98, p);
+                p.setColor(Color.rgb(0, 200, 100)); c.drawRoundRect(w/2f-240, h-155, w/2f+240, h-65, 25, 25, p);
+                p.setColor(Color.WHITE); p.setTextSize(40); c.drawText("المتجر والترقية", w/2f, h-98, p);
                 p.setTextSize(40); c.drawText(muted ? "🔇" : "🔊", w-65, 75, p);
                 p.setColor(Color.rgb(30, 136, 229)); c.drawRoundRect(20, 25, 220, 95, 15, 15, p);
                 p.setColor(Color.WHITE); p.setTextSize(26); c.drawText("تحديث 🔄", 120, 68, p);
@@ -461,36 +434,14 @@ public class MainActivity extends Activity {
             for(Iterator<float[]> it=sparks.iterator(); it.hasNext();) { float[] sp=it.next(); sp[2]*=0.94f; sp[3]*=0.94f; sp[0]+=sp[2]; sp[1]+=sp[3]; sp[4]--; p.setColor((int)sp[5]); c.drawCircle(sp[0], sp[1], sp[4]/3.5f, p); if(sp[4]<=0) it.remove(); }
             if (nukeFlash > 0) { c.drawColor(Color.argb(nukeFlash*9, 255, 255, 255)); nukeFlash--; }
             c.restore();
-            // واجهة اللعب (HUD) بأسلوب Chicken Invaders
-            // 1. أعلى اليسار: شريط السخونة المقسم + الأرواح + أفخاذ الدجاج
-            p.setColor(Color.argb(160, 10, 20, 45)); c.drawRoundRect(15, 25, 275, 145, 16, 16, p);
-            for (int seg = 0; seg < 10; seg++) {
-                boolean active = (heat >= (seg + 1) * 10);
-                p.setColor(active ? (seg > 7 ? Color.RED : (seg > 4 ? Color.YELLOW : Color.GREEN)) : Color.DKGRAY);
-                c.drawRect(25 + seg * 24, 38, 44 + seg * 24, 56, p);
-            }
-            p.setColor(Color.RED); p.setTextSize(30); c.drawText("♥ x" + lives, 25, 95, p);
-            p.setColor(Color.rgb(255, 180, 60)); c.drawText("🍖 " + meatCount + "/15", 130, 95, p);
-            p.setColor(Color.CYAN); p.setTextSize(26); c.drawText("الرصيد: " + coins + "$", 25, 132, p);
-
-            // 2. أعلى المنتصف: عداد النقاط (Score) ورقم الموجة
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setColor(Color.WHITE); p.setTextSize(36); p.setFakeBoldText(true);
-            c.drawText(String.format("%07d", score), w/2f + 40, 62, p);
-            p.setFakeBoldText(false);
-            p.setColor(Color.YELLOW); p.setTextSize(26);
-            c.drawText("Wave " + curLvl + " • سلاح Lv." + weapon, w/2f + 40, 98, p);
-            p.setTextAlign(Paint.Align.LEFT);
-
-            // 3. أعلى اليمين: زر كتم الصوت
-            p.setTextSize(40); c.drawText(muted ? "🔇" : "🔊", w-70, 72, p);
-
-            // 4. أسفل اليسار: أيقونة الصاروخ النووي
-            if (nukes > 0) {
-                p.setColor(Color.argb(200, 180, 20, 20)); c.drawCircle(85, h-110, 62, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(Color.YELLOW); c.drawCircle(85, h-110, 62, p); p.setStyle(Paint.Style.FILL);
-                p.setColor(Color.WHITE); p.setTextSize(30); c.drawText("🚀 x" + nukes, 35, h-100, p);
-            }
+            p.setColor(Color.CYAN); p.setTextSize(32); c.drawText("فلوس:"+coins+"$ | فراخ:"+meatCount+"/15", 20, 68, p);
+            p.setColor(Color.YELLOW); c.drawText("مرحلة "+curLvl+" [قوة:"+getPwr(selPlane)+"]", w/2f-120, 68, p);
+            p.setColor(Color.RED); c.drawText("♥"+lives, w-155, 68, p);
+            p.setTextSize(38); c.drawText(muted ? "🔇" : "🔊", w-65, 72, p);
+            p.setColor(Color.DKGRAY); c.drawRect(20, 88, 250, 106, p);
+            p.setColor(overheated ? Color.RED : (heat > 70 ? Color.rgb(255,140,0) : Color.GREEN));
+            c.drawRect(20, 88, 20 + (230f * heat / 100f), 106, p);
+            if (nukes > 0) { p.setColor(Color.rgb(220, 40, 40)); c.drawCircle(85, h-110, 62, p); p.setColor(Color.WHITE); p.setTextSize(28); c.drawText("نووي " + nukes, 35, h-102, p); }
             postInvalidateDelayed(16);
         }
     }
