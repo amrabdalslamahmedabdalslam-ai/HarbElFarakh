@@ -38,8 +38,19 @@ public class MainActivity extends Activity {
             if (musicThread != null) return;
             musicThread = new Thread(new Runnable() { public void run() {
                 int sr = 16000;
-                double[] freqs = {330,330,392,494,440,392,330,0, 294,294,349,440,392,349,294,0, 330,392,494,659,587,494,392,440, 494,440,392,349,330,294,247,0};
-                int[] durs = {150,150,150,220,150,150,300,100, 150,150,150,220,150,150,300,100, 150,150,150,240,150,150,150,150, 150,150,150,150,180,180,320,140};
+                // المقدمة الملحمية الشهيرة (دو - صول - دو العالية - مي/مي بيمول) + اللحن الإيقاعي السريع
+                double[] freqs = {
+                    261.6, 392.0, 523.3, 659.3, 622.3, 0,
+                    261.6, 392.0, 523.3, 622.3, 659.3, 0,
+                    329.6, 329.6, 392.0, 493.9, 440.0, 392.0, 329.6, 392.0,
+                    440.0, 440.0, 523.3, 659.3, 587.3, 523.3, 493.9, 392.0
+                };
+                int[] durs = {
+                    320, 320, 480, 180, 520, 150,
+                    320, 320, 480, 180, 520, 150,
+                    150, 150, 150, 220, 150, 150, 220, 150,
+                    150, 150, 150, 240, 150, 150, 260, 180
+                };
                 try {
                     int minBuf = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
                     AudioTrack at = new AudioTrack(AudioManager.STREAM_MUSIC, sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuf, 4096), AudioTrack.MODE_STREAM);
@@ -51,9 +62,13 @@ public class MainActivity extends Activity {
                         short[] buf = new short[samples];
                         for (int i = 0; i < samples; i++) {
                             if (freq == 0) { buf[i] = 0; continue; }
-                            double env = Math.min(1.0, i / 120.0) * Math.max(0.0, 1.0 - (double)i / samples);
-                            double wave = Math.sin(2.0 * Math.PI * i * freq / sr) + 0.4 * Math.sin(4.0 * Math.PI * i * freq / sr);
-                            buf[i] = (short)(wave * 4500 * env);
+                            double env = Math.min(1.0, i / 180.0) * Math.max(0.0, 1.0 - (double)i / samples);
+                            // محاكاة آلات النفخ النحاسية والأوركسترا (Brass + Strings)
+                            double brass = Math.sin(2.0 * Math.PI * i * freq / sr)
+                                         + 0.5 * Math.sin(4.0 * Math.PI * i * freq / sr)
+                                         + 0.25 * Math.sin(6.0 * Math.PI * i * freq / sr)
+                                         + 0.4 * Math.sin(1.0 * Math.PI * i * freq / sr);
+                            buf[i] = (short)(brass * 4800 * env);
                         }
                         at.write(buf, 0, samples); idx++;
                     }
