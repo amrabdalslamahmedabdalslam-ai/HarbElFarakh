@@ -10,6 +10,10 @@ import java.util.*;
 public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        try {
+            android.media.MediaPlayer mp = android.media.MediaPlayer.create(this, R.raw.ci4_theme);
+            if (mp != null) { mp.setLooping(true); mp.start(); }
+        } catch (Exception ignored) {}
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 101);
@@ -80,6 +84,14 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }});
             musicThread.setDaemon(true); musicThread.start();
+        }
+        android.graphics.Bitmap[] bgs = new android.graphics.Bitmap[3];
+        android.graphics.Bitmap getBg(int idx) {
+            if (bgs[idx] == null) {
+                int[] ids = {R.drawable.bg_galaxy_1, R.drawable.bg_galaxy_2, R.drawable.bg_galaxy_3};
+                bgs[idx] = android.graphics.BitmapFactory.decodeResource(getResources(), ids[idx]);
+            }
+            return bgs[idx];
         }
         void save() {
             SharedPreferences.Editor e = prefs.edit().putInt("coins", coins).putInt("sel", selPlane).putInt("unl", unlocked).putInt("nukes", nukes).putBoolean("mute", muted);
@@ -212,7 +224,7 @@ public class MainActivity extends Activity {
             int w = getWidth(), h = getHeight(); f++;
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.82f; if(shake<1) shake=0; }
-            c.drawColor(Color.rgb(3, 5, 15));
+            android.graphics.Bitmap gb = getBg(curLvl % 3); if (gb != null) c.drawBitmap(gb, null, new RectF(0, 0, w, h), null); else c.drawColor(Color.rgb(3, 5, 15));
             // محرك نجوم الفضاء ثلاثية الأبعاد (3D Starfield Projection)
             float cx = w / 2f, cy = h / 2f;
             for(float[] s : stars3D) {
