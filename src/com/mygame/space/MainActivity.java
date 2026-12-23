@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
     class GameView extends View {
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
         float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 8.5f, bossX = 400, bossDir = 10f, shake = 0, heat = 0;
-        int state = 3, score = 0, bannerT = 0, coins = 0, selPlane = 0, unlocked = 1, lvlPage = 0, shopPage = 0, nukes = 2, meatCount = 0;
+        int state = 0, coins = 0, selPlane = 0, unlocked = 1, lvlPage = 0, shopPage = 0, nukes = 2, meatCount = 0;
         int[] prices = {0, 200, 450, 800, 1300, 2000, 3000, 4500, 6500, 10000}, pwr = {15, 25, 38, 52, 70, 95, 125, 165, 215, 290};
         int[] pLives = {3, 3, 4, 4, 5, 5, 6, 6, 7, 8}, pShots = {1, 2, 2, 3, 3, 4, 4, 5, 5, 7}, starsEarned = new int[101], upg = new int[10];
         String[] names = {"1. كلاسيك 3D", "2. المقاتلة", "3. الدبور", "4. الصقر", "5. العنقاء", "6. الجبار", "7. الشبح", "8. النجم", "9. المدمر", "10. الأسطورة"};
@@ -95,25 +95,20 @@ public class MainActivity extends Activity {
             curLvl = lvl; lives = pLives[selPlane]; weapon = 1; hitsTaken = 0; shieldT = 90; laserT = 0; heat = 0; overheated = false;
             px = w / 2f; py = h - 180; lastPx = px; bankAngle = 0;
             over = false; win = false; boss = false; chk.clear(); bul.clear(); eggs.clear(); gift.clear(); rocks.clear();
-            waveType = (lvl % 10 == 4 || lvl % 10 == 9) ? 3 : (lvl % 3);
+            waveType = lvl % 4;
             int rows = Math.min(5, 2 + (lvl / 15)), hpPerChicken = 10 + (lvl * 7);
             for(int row=0; row<rows; row++)
                 for(int col=0; col<5; col++) {
                     float bx = 90 + col*((w-140)/5f), by = 160 + row*85;
                     chk.add(new float[]{bx, by, hpPerChicken, bx, by, (row*5+col)*0.4f});
                 }
-            bannerT = 100; heat = 0; overheated = false; state = 1;
+            state = 1;
         }
         public boolean onTouchEvent(MotionEvent e) {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
-                if (state == 3) {
-                    if (Math.abs(tx-w/2f)<250 && Math.abs(ty-h*0.54f)<52) { startLevel(1,w,h); beep(27,60); }
-                    else if (Math.abs(tx-w/2f)<250 && Math.abs(ty-h*0.67f)<52) { state = 0; beep(24,40); }
-                    else if (Math.abs(tx-w/2f)<250 && Math.abs(ty-h*0.80f)<52) { state = 2; shopPage = 0; beep(27,60); }
-                    return true;
-                } if (state == 0) {
+                if (state == 0) {
                     if (tx < 230 && ty < 120) { beep(27, 50); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/amrabdalslamahmedabdalslam-ai/HarbElFarakh/releases/latest"))); return true; }
                     if (ty > h - 170) { state = 2; shopPage = 0; beep(27, 50); return true; }
                     if (ty > h - 290 && ty <= h - 170) { if (tx < w/2f && lvlPage > 0) lvlPage--; else if (tx >= w/2f && lvlPage < 9) lvlPage++; beep(24, 40); return true; }
@@ -123,7 +118,7 @@ public class MainActivity extends Activity {
                         if (Math.abs(tx - bx) < 150 && Math.abs(ty - by) < 58) { if (lvlNum == 1 || starsEarned[lvlNum - 1] > 0) { startLevel(lvlNum, w, h); beep(27, 60); } return true; }
                     }
                 } else if (state == 2) {
-                    if (ty > h - 170) { state = 3; beep(24, 50); return true; }
+                    if (ty > h - 170) { state = 0; beep(24, 50); return true; }
                     if (ty > h - 290 && ty <= h - 170) { if (tx < w/2f) shopPage = 1 - shopPage; else if (coins >= 150) { coins -= 150; nukes++; save(); beep(25, 80); } return true; }
                     for (int idx = 0; idx < 5; idx++) {
                         int pIdx = shopPage * 5 + idx; float by = 260 + idx * 165;
@@ -135,7 +130,7 @@ public class MainActivity extends Activity {
                             return true;
                         }
                     }
-                } else if (win) { startLevel(curLvl+1,w,h); return true; } else if (over) { state = 3; return true; }
+                } else if (over || win) { state = 0; return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
             if (state == 1) { px = Math.max(60, Math.min(w - 60, tx)); py = Math.max(350, Math.min(h - 100, ty - 70)); }
@@ -225,7 +220,6 @@ public class MainActivity extends Activity {
                 c.drawCircle(sx, sy, sz, p);
             }
             p.setTextAlign(Paint.Align.CENTER);
-if (state == 3) { drawChicken3D(c, w/2f, h*0.23f, 1.4f, 0); p.setColor(Color.YELLOW); p.setTextSize(58); c.drawText("CHICKEN INVADERS 3", w/2f, h*0.35f, p); p.setColor(Color.rgb(255,140,0)); p.setTextSize(36); c.drawText("REVENGE OF THE YOLK", w/2f, h*0.41f, p); p.setColor(Color.rgb(25,75,165)); c.drawRoundRect(w/2f-240, h*0.54f, w/2f+240, h*0.65f, 25, 25, p); p.setColor(Color.WHITE); p.setTextSize(38); c.drawText("SAVE THE WORLD", w/2f, h*0.61f, p); c.restore(); postInvalidateDelayed(16); return; }
             if (state == 0) {
                 p.setColor(Color.YELLOW); p.setTextSize(50); c.drawText("حرب الفراخ 3D في الفضاء", w/2f, 82, p);
                 p.setColor(Color.LTGRAY); p.setTextSize(28); c.drawText("تطوير: GeoAMR", w/2f, 120, p);
@@ -294,7 +288,7 @@ if (state == 3) { drawChicken3D(c, w/2f, h*0.23f, 1.4f, 0); p.setColor(Color.YEL
             drawPlane3D(c, px, py, selPlane, bankAngle);
             for(Iterator<float[]> it=bul.iterator(); it.hasNext();) {
                 float[] b=it.next(); b[0]+=b[3]; b[1]-=54;
-                if (b[2]==1) { p.setColor(Color.rgb(0, 255, 100)); c.drawOval(b[0]-7, b[1], b[0]+7, b[1]+48, p); } else if (b[2]==3) { p.setColor(Color.CYAN); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+60, p); }
+                if (b[2]==1) { p.setColor(Color.rgb(0, 255, 100)); c.drawRoundRect(b[0]-6, b[1], b[0]+6, b[1]+46, 6, 6, p); }
                 else if (b[2]==2) { p.setColor(Color.YELLOW); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+65, p); }
                 else { p.setColor(Color.rgb(255, 60, 60)); c.drawRoundRect(b[0]-5, b[1], b[0]+5, b[1]+42, 5, 5, p); }
                 if(b[1]<0) it.remove();
@@ -326,14 +320,14 @@ if (state == 3) { drawChicken3D(c, w/2f, h*0.23f, 1.4f, 0); p.setColor(Color.YEL
                         if(Math.abs(b[0]-ch[0])<48 && Math.abs(b[1]-ch[1])<48) {
                             if (b[2] != 2) bi.remove();
                             ch[2] -= getPwr(selPlane) * (b[2]==1 ? 1.25f : 1f); boom(b[0], b[1], Color.YELLOW, 4);
-                            if(ch[2]<=0) { score += 150 * curLvl; shake=10; beep(25, 35); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
+                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); shake=10; beep(25, 35); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
                             break;
                         }
                     }
                     if(ch[1]>h-120) over=true;
                 }
                 if (chk.isEmpty() && !over) {
-                    if (curLvl % 10 == 0) { boss=true; bossMax=260 + (curLvl * 170); bossHp=bossMax; shellMax=180 + (curLvl * 120); shellHp=shellMax; bossX=w/2f; bossType=(curLvl/5)%3; laserT=0; }
+                    if (curLvl % 5 == 0) { boss=true; bossMax=260 + (curLvl * 170); bossHp=bossMax; shellMax=180 + (curLvl * 120); shellHp=shellMax; bossX=w/2f; bossType=(curLvl/5)%3; laserT=0; }
                     else { coins += 20 + curLvl*5; win = true; shake=20; beep(27, 100); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); }
                 }
             } else {
@@ -370,8 +364,8 @@ if (state == 3) { drawChicken3D(c, w/2f, h*0.23f, 1.4f, 0); p.setColor(Color.YEL
                 if (g[2] == 0) drawRoast3D(c, g[0], g[1], g[5]);
                 else { int[] gCols = {Color.RED, Color.GREEN, Color.YELLOW}; p.setColor(g[2]==1 ? gCols[(f/8)%3] : (g[2]==2 ? Color.BLUE : Color.MAGENTA)); c.drawRect(g[0]-20, g[1]-20, g[0]+20, g[1]+20, p); }
                 if(Math.abs(g[0]-px)<65 && Math.abs(g[1]-py)<65) {
-                    if (g[2]==0) { meatCount++; coins+=15; if(meatCount>=50){ meatCount=0; nukes++; beep(27, 100); } }
-                    else if(g[2]==1) { weapon=Math.min(8, weapon+1); laserType=(laserType+1)%4; }
+                    if (g[2]==0) { meatCount++; coins+=15; if(meatCount>=15){ meatCount=0; nukes++; beep(27, 100); } }
+                    else if(g[2]==1) { weapon=Math.min(8, weapon+1); laserType=(laserType+1)%3; }
                     else if(g[2]==2) shieldT=240; else nukes++;
                     beep(27, 60); boom(px, py, Color.CYAN, 12); it.remove();
                 } else if(g[1]>h) it.remove();
