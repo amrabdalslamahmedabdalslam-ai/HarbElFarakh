@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
             for(int i=1; i<=100; i++) starsEarned[i] = prefs.getInt("st_"+i, 0);
             for(int i=0; i<10; i++) upg[i] = prefs.getInt("upg_"+i, 1);
             try { tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 65); } catch (Exception ignored) {}
-            for(int i=0; i<80; i++) stars3D.add(new float[]{(r.nextFloat()-0.5f)*2000, (r.nextFloat()-0.5f)*2000, r.nextFloat()*1000 + 10});
+            for(int i=0; i<45; i++) stars3D.add(new float[]{(r.nextFloat()-0.5f)*2000, (r.nextFloat()-0.5f)*2000, r.nextFloat()*1000 + 10});
             startThemeMusic();
         }
         void startThemeMusic() {
@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
             for(int i=0; i<10; i++) e.putInt("upg_"+i, upg[i]); e.apply();
         }
         void beep(int t, int d) { if(!muted && tg!=null) try { tg.startTone(t, d); } catch (Exception ignored) {} }
-        void boom(float x, float y, int col, int cnt) { for(int i=0; i<cnt; i++) sparks.add(new float[]{x, y, (r.nextFloat()-0.5f)*25, (r.nextFloat()-0.5f)*25, 18, col}); }
+        void boom(float x, float y, int col, int cnt) { if (sparks.size() > 40) return; for(int i=0; i<cnt; i++) sparks.add(new float[]{x, y, (r.nextFloat()-0.5f)*25, (r.nextFloat()-0.5f)*25, 18, col}); }
         int getPwr(int i) { return pwr[i] + (upg[i] - 1) * (15 + i * 6); }
         void triggerNuke() {
             if (nukes <= 0) return;
@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
                 p.setTextSize(40); c.drawText(muted ? "🔇" : "🔊", w-65, 75, p);
                 p.setColor(Color.rgb(30, 136, 229)); c.drawRoundRect(20, 25, 220, 95, 15, 15, p);
                 p.setColor(Color.WHITE); p.setTextSize(26); c.drawText("تحديث 🔄", 120, 68, p);
-                c.restore(); postInvalidateDelayed(12); return;
+                c.restore(); postInvalidateDelayed(16); return;
             }
             if (state == 2) {
                 p.setColor(Color.YELLOW); p.setTextSize(46); c.drawText("المتجر والترقية (" + (shopPage+1) + "/2)", w/2f, 85, p);
@@ -264,12 +264,12 @@ public class MainActivity extends Activity {
                 c.drawText("شراء نووي 150$", w*0.73f, h-218, p);
                 p.setColor(Color.rgb(100, 100, 120)); c.drawRoundRect(w/2f-180, h-155, w/2f+180, h-65, 25, 25, p);
                 p.setColor(Color.WHITE); p.setTextSize(40); c.drawText("رجوع", w/2f, h-98, p);
-                c.restore(); postInvalidateDelayed(12); return;
+                c.restore(); postInvalidateDelayed(16); return;
             }
             if (over || win) {
                 c.restore(); p.setColor(win ? Color.GREEN : Color.RED); p.setTextSize(65); c.drawText(win ? "عاش! خلصت مرحلة " + curLvl : "خسرت يا بطل!", w/2f, h/2f-80, p);
                 if (win) { int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); String st = (earned>=1?"★ ":"☆ ") + (earned>=2?"★ ":"☆ ") + (earned>=3?"★":"☆"); p.setColor(Color.YELLOW); p.setTextSize(65); c.drawText(st, w/2f, h/2f+10, p); }
-                p.setColor(Color.WHITE); p.setTextSize(42); c.drawText("اضغط عشان تكمل", w/2f, h/2f+100, p); p.setTextAlign(Paint.Align.LEFT); postInvalidateDelayed(12); return;
+                p.setColor(Color.WHITE); p.setTextSize(42); c.drawText("اضغط عشان تكمل", w/2f, h/2f+100, p); p.setTextAlign(Paint.Align.LEFT); postInvalidateDelayed(16); return;
             }
             float dx = px - lastPx;
             bankAngle = bankAngle * 0.65f + Math.max(-25f, Math.min(25f, dx * 1.3f)) * 0.35f;
@@ -383,7 +383,7 @@ public class MainActivity extends Activity {
             p.setColor(overheated ? Color.RED : (heat > 70 ? Color.rgb(255,140,0) : Color.GREEN));
             c.drawRect(20, 88, 20 + (230f * heat / 100f), 106, p);
             if (nukes > 0) { p.setColor(Color.rgb(220, 40, 40)); c.drawCircle(85, h-110, 62, p); p.setColor(Color.WHITE); p.setTextSize(28); c.drawText("نووي " + nukes, 35, h-102, p); }
-            postInvalidateDelayed(12);
+            postInvalidateDelayed(16);
         }
     }
 }
