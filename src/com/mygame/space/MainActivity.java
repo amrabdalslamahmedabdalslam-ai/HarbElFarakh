@@ -108,34 +108,7 @@ public class MainActivity extends Activity {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
-                if (state == 3) {
-                    if (tx < 230 && ty < 120) { beep(27, 60); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) { int nl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nl = Math.min(200, i+1); startLevel(nl, w, h); beep(27, 60); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; beep(24, 30); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; beep(27, 60); return true; }
-                    return true;
-                }
-    if (state == 3) {
-                drawChicken3D(c, w/2f + (float)Math.cos(f*0.04)*220, h*0.26f + (float)Math.sin(f*0.04)*45, 1.35f, 0);
-                p.setShader(new LinearGradient(0, h*0.18f, 0, h*0.36f, Color.YELLOW, Color.rgb(255, 50, 0), Shader.TileMode.CLAMP));
-                p.setTextSize(68); p.setFakeBoldText(true); c.drawText("CHICKEN", w/2f, h*0.25f, p); c.drawText("INVADERS", w/2f, h*0.33f, p);
-                p.setShader(null); p.setFakeBoldText(false);
-                p.setColor(Color.WHITE); p.setTextSize(36); c.drawText("حرب الفراخ في الفضاء - GeoAMR", w/2f, h*0.39f, p);
-                p.setColor(Color.CYAN); p.setTextSize(30); c.drawText("الرصيد: " + coins + "$   |   النقاط: " + score, w/2f, h*0.44f, p);
-                String[] btns = {"ابدأ المغامرة 🚀", "اختيار المرحلة (200)", "المتجر والترقية"};
-                float[] bys = {h*0.56f, h*0.69f, h*0.82f};
-                int[] bCols = {Color.rgb(0, 180, 90), Color.rgb(25, 75, 160), Color.rgb(210, 110, 0)};
-                for (int b=0; b<3; b++) {
-                    p.setColor(bCols[b]); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setColor(Color.CYAN); c.drawRoundRect(w/2f-250, bys[b]-52, w/2f+250, bys[b]+52, 26, 26, p); p.setStyle(Paint.Style.FILL);
-                    p.setColor(Color.WHITE); p.setTextSize(36); c.drawText(btns[b], w/2f, bys[b]+12, p);
-                }
-                p.setTextSize(40); c.drawText(muted ? "🔇" : "🔊", w-65, 75, p);
-                p.setColor(Color.rgb(30, 136, 229)); c.drawRoundRect(20, 25, 220, 95, 15, 15, p);
-                p.setColor(Color.WHITE); p.setTextSize(26); c.drawText("تحديث 🔄", 120, 68, p);
-                c.restore(); postInvalidateDelayed(16); return;
-            }
-            if (state == 0) {
+                if (state == 3) { if (ty > h*0.5f && ty < h*0.62f) { startLevel(1, w, h); } else if (ty >= h*0.62f && ty < h*0.75f) { state = 0; } else if (ty >= h*0.75f) { state = 2; } return true; } if (state == 0) {
                     if (tx < 230 && ty < 120) { beep(27, 50); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/amrabdalslamahmedabdalslam-ai/HarbElFarakh/releases/latest"))); return true; }
                     if (ty > h - 170) { state = 2; shopPage = 0; beep(27, 50); return true; }
                     if (ty > h - 290 && ty <= h - 170) { if (tx < w/2f && lvlPage > 0) lvlPage--; else if (tx >= w/2f && lvlPage < 9) lvlPage++; beep(24, 40); return true; }
@@ -234,14 +207,7 @@ public class MainActivity extends Activity {
             int w = getWidth(), h = getHeight(); f++;
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.82f; if(shake<1) shake=0; }
-            c.drawColor(Color.rgb(3, 5, 15));
-            p.setShader(new RadialGradient(w*0.25f, h*0.3f, w*0.6f, Color.argb(45, 110, 40, 180), Color.TRANSPARENT, Shader.TileMode.CLAMP));
-            c.drawCircle(w*0.25f, h*0.3f, w*0.6f, p);
-            float pyP = (f * 0.4f) % (h + 400) - 200;
-            p.setShader(new RadialGradient(w*0.82f - 15, pyP - 15, 65, Color.rgb(220, 150, 90), Color.rgb(60, 25, 10), Shader.TileMode.CLAMP));
-            c.drawCircle(w*0.82f, pyP, 55, p); p.setShader(null);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(7); p.setColor(Color.argb(110, 210, 180, 140));
-            c.drawOval(w*0.82f - 95, pyP - 18, w*0.82f + 95, pyP + 18, p); p.setStyle(Paint.Style.FILL);
+            c.drawColor(Color.rgb(3, 5, 15)); p.setShader(new RadialGradient(w*0.25f, h*0.3f, w*0.6f, Color.argb(45, 110, 40, 180), Color.TRANSPARENT, Shader.TileMode.CLAMP)); c.drawCircle(w*0.25f, h*0.3f, w*0.6f, p); p.setShader(null);
             // محرك نجوم الفضاء ثلاثية الأبعاد (3D Starfield Projection)
             float cx = w / 2f, cy = h / 2f;
             for(float[] s : stars3D) {
@@ -254,6 +220,7 @@ public class MainActivity extends Activity {
                 c.drawCircle(sx, sy, sz, p);
             }
             p.setTextAlign(Paint.Align.CENTER);
+            if (state == 3) { drawChicken3D(c, w/2f, h*0.25f, 1.4f, 0); p.setColor(Color.YELLOW); p.setTextSize(62); c.drawText("CHICKEN INVADERS", w/2f, h*0.4f, p); p.setColor(Color.WHITE); p.setTextSize(34); c.drawText("GeoAMR Edition", w/2f, h*0.46f, p); p.setColor(Color.rgb(0,180,90)); c.drawRoundRect(w/2f-220, h*0.52f, w/2f+220, h*0.6f, 20, 20, p); p.setColor(Color.rgb(25,75,160)); c.drawRoundRect(w/2f-220, h*0.64f, w/2f+220, h*0.72f, 20, 20, p); p.setColor(Color.rgb(210,110,0)); c.drawRoundRect(w/2f-220, h*0.76f, w/2f+220, h*0.84f, 20, 20, p); p.setColor(Color.WHITE); c.drawText("ابدأ اللعب", w/2f, h*0.57f, p); c.drawText("المراحل (200)", w/2f, h*0.69f, p); c.drawText("المتجر", w/2f, h*0.81f, p); c.restore(); postInvalidateDelayed(16); return; }
             if (state == 0) {
                 p.setColor(Color.YELLOW); p.setTextSize(50); c.drawText("حرب الفراخ 3D في الفضاء", w/2f, 82, p);
                 p.setColor(Color.LTGRAY); p.setTextSize(28); c.drawText("تطوير: GeoAMR", w/2f, 120, p);
@@ -354,7 +321,7 @@ public class MainActivity extends Activity {
                         if(Math.abs(b[0]-ch[0])<48 && Math.abs(b[1]-ch[1])<48) {
                             if (b[2] != 2) bi.remove();
                             ch[2] -= getPwr(selPlane) * (b[2]==1 ? 1.25f : 1f); boom(b[0], b[1], Color.YELLOW, 4);
-                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); score += 100 * curLvl; shake=10; beep(25, 35); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
+                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); shake=10; beep(25, 35); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
                             break;
                         }
                     }
@@ -382,7 +349,7 @@ public class MainActivity extends Activity {
                         if (shellHp > 0) { shellHp -= getPwr(selPlane); shake=6; boom(b[0], b[1], Color.WHITE, 6); if(shellHp<=0) boom(bossX, 220, Color.WHITE, 35); }
                         else if (!bossShield) { bossHp -= getPwr(selPlane); shake=8; boom(b[0], b[1], Color.rgb(255,140,0), 7); }
                         else boom(b[0], b[1], Color.CYAN, 4);
-                        if(bossHp<=0) { coins += 70 + curLvl*15; score += 2500 * curLvl; win = true; shake=35; beep(27, 120); boom(bossX, 220, Color.YELLOW, 40); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); break; }
+                        if(bossHp<=0) { coins += 70 + curLvl*15; win = true; shake=35; beep(27, 120); boom(bossX, 220, Color.YELLOW, 40); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); break; }
                     }
                 }
             }
