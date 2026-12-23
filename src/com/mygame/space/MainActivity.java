@@ -31,7 +31,52 @@ public class MainActivity extends Activity {
             for(int i=0; i<10; i++) upg[i] = prefs.getInt("upg_"+i, 1);
             try { tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 65); } catch (Exception ignored) {}
             for(int i=0; i<55; i++) bgStars.add(new float[]{r.nextInt(1200), r.nextInt(2000), r.nextInt(4)+2});
+            startThemeMusic();
         }
+        
+        Thread musicThread;
+        void startThemeMusic() {
+            if (musicThread != null) return;
+            musicThread = new Thread(() -> {
+                int sr = 16000;
+                // ترددات لحن Chicken Invaders الكلاسيكي الحماسي
+                double[] freqs = {
+                    330, 330, 392, 494, 440, 392, 330, 0,
+                    294, 294, 349, 440, 392, 349, 294, 0,
+                    330, 392, 494, 659, 587, 494, 392, 440,
+                    494, 440, 392, 349, 330, 294, 247, 0
+                };
+                int[] durs = {
+                    160, 160, 160, 240, 160, 160, 320, 120,
+                    160, 160, 160, 240, 160, 160, 320, 120,
+                    160, 160, 160, 260, 160, 160, 160, 160,
+                    160, 160, 160, 160, 200, 200, 340, 160
+                };
+                try {
+                    int minBuf = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                    AudioTrack at = new AudioTrack(AudioManager.STREAM_MUSIC, sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuf, 4096), AudioTrack.MODE_STREAM);
+                    at.play();
+                    int idx = 0;
+                    while (true) {
+                        if (muted) { Thread.sleep(100); continue; }
+                        double freq = freqs[idx % freqs.length];
+                        int samples = (sr * durs[idx % durs.length]) / 1000;
+                        short[] buf = new short[samples];
+                        for (int i = 0; i < samples; i++) {
+                            if (freq == 0) { buf[i] = 0; continue; }
+                            double env = Math.min(1.0, i / 150.0) * Math.max(0.0, 1.0 - (double)i / samples);
+                            double wave = Math.sin(2.0 * Math.PI * i * freq / sr) + 0.4 * Math.sin(4.0 * Math.PI * i * freq / sr);
+                            buf[i] = (short)(wave * 4500 * env);
+                        }
+                        at.write(buf, 0, samples);
+                        idx++;
+                    }
+                } catch (Exception ignored) {}
+            });
+            musicThread.setDaemon(true);
+            musicThread.start();
+        }
+
         void save() {
             SharedPreferences.Editor e = prefs.edit().putInt("coins", coins).putInt("sel", selPlane).putInt("unl", unlocked).putInt("nukes", nukes).putBoolean("mute", muted);
             for(int i=1; i<=100; i++) e.putInt("st_"+i, starsEarned[i]);
@@ -112,13 +157,27 @@ public class MainActivity extends Activity {
             if (shieldT > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setColor(Color.CYAN); c.drawCircle(x, y, 82 + (float)Math.sin(f*0.3)*5, p); p.setStyle(Paint.Style.FILL); }
         }
         void drawChicken(Canvas c, float x, float y, float sc, int bType) {
-            float fl = (float)Math.sin(f * 0.35f) * 8 * sc;
+            float fl = (float)Math.sin(f * 0.38f) * 9 * sc;
+            // أرجل الفرخة الصفراء
+            p.setColor(Color.rgb(255, 180, 0));
+            c.drawRect(x-13*sc, y+24*sc, x-7*sc, y+40*sc, p); c.drawRect(x+7*sc, y+24*sc, x+13*sc, y+40*sc, p);
+            c.drawRect(x-18*sc, y+38*sc, x-3*sc, y+43*sc, p); c.drawRect(x+3*sc, y+38*sc, x+18*sc, y+43*sc, p);
+            // الأجنحة المرفرفة
             p.setColor(bType==1 ? Color.MAGENTA : (bType==2 ? Color.CYAN : Color.rgb(255, 110, 64)));
-            c.drawOval(x-44*sc, y-12*sc+fl, x-16*sc, y+16*sc+fl, p); c.drawOval(x+16*sc, y-12*sc+fl, x+44*sc, y+16*sc+fl, p);
-            p.setColor(bType==2 ? Color.rgb(180,230,255) : Color.WHITE); c.drawCircle(x, y, 30*sc, p);
-            p.setColor(Color.RED); c.drawCircle(x, y-32*sc, 10*sc, p);
-            p.setColor(Color.rgb(255, 160, 0)); c.drawOval(x-9*sc, y-2*sc, x+9*sc, y+10*sc, p);
-            if (bType == 2 && bossShield) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(8); p.setColor(Color.BLUE); c.drawCircle(x, y, 38*sc, p); p.setStyle(Paint.Style.FILL); }
+            c.drawOval(x-48*sc, y-14*sc+fl, x-18*sc, y+16*sc+fl, p); c.drawOval(x+18*sc, y-14*sc+fl, x+48*sc, y+16*sc+fl, p);
+            // جسم الفرخة البيضاوي والظل
+            p.setColor(bType==2 ? Color.rgb(190,235,255) : Color.WHITE);
+            c.drawOval(x-31*sc, y-28*sc, x+31*sc, y+32*sc, p);
+            // العرف الأحمر الثلاثي
+            p.setColor(Color.RED);
+            c.drawCircle(x, y-34*sc, 9*sc, p); c.drawCircle(x-10*sc, y-30*sc, 7*sc, p); c.drawCircle(x+10*sc, y-30*sc, 7*sc, p);
+            // العيون والغضب
+            p.setColor(Color.BLACK); c.drawCircle(x-11*sc, y-10*sc, 4.5f*sc, p); c.drawCircle(x+11*sc, y-10*sc, 4.5f*sc, p);
+            p.setColor(Color.WHITE); c.drawCircle(x-12*sc, y-11*sc, 1.5f*sc, p); c.drawCircle(x+10*sc, y-11*sc, 1.5f*sc, p);
+            // المنقار واللغد الأحمر
+            p.setColor(Color.RED); c.drawOval(x-5*sc, y+7*sc, x+5*sc, y+18*sc, p);
+            p.setColor(Color.rgb(255, 170, 0)); c.drawOval(x-11*sc, y-3*sc, x+11*sc, y+10*sc, p);
+            if (bType == 2 && bossShield) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(8); p.setColor(Color.BLUE); c.drawCircle(x, y, 42*sc, p); p.setStyle(Paint.Style.FILL); }
         }
         void drawRoast(Canvas c, float x, float y, float rot) {
             c.save(); c.translate(x, y); c.rotate(rot);
@@ -128,7 +187,7 @@ public class MainActivity extends Activity {
         }
         protected void onDraw(Canvas c) {
             int w = getWidth(), h = getHeight(); f++;
-            if (f % 18 == 0 && !muted) { int[] notes = {0, 2, 4, 7, 4, 2}; beep(notes[(f/18)%6], 35); }
+            
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.85f; if(shake<1) shake=0; }
             c.drawColor(Color.rgb(4, 6, 18));
