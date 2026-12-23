@@ -204,7 +204,16 @@ public class MainActivity extends Activity {
                     }
                     if(ch[1]>py-40) over=true;
                 }
-                if (chk.isEmpty() && !over) { boss=true; bossMax=250 + (curLvl * 160); bossHp=bossMax; bossX=w/2f; bossType=curLvl%3; laserT=0; }
+                if (chk.isEmpty() && !over) {
+                    if (curLvl % 5 == 0) {
+                        boss=true; bossMax=250 + (curLvl * 160); bossHp=bossMax; bossX=w/2f; bossType=(curLvl/5)%3; laserT=0;
+                    } else {
+                        coins += 20 + curLvl*5; win = true; shake=20; beep(27, 100);
+                        int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1);
+                        if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned;
+                        save();
+                    }
+                }
             }
             else {
                 bossX+=bossDir; if(bossX>w-140 || bossX<140) bossDir=-bossDir;
