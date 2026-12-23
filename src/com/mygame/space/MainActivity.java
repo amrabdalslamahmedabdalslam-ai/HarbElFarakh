@@ -15,14 +15,14 @@ public class MainActivity extends Activity {
     class GameView extends View {
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
         float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 8.5f, bossX = 400, bossDir = 10f, shake = 0, heat = 0;
-        int state = 3, score = 0, coins = 0, selPlane = 0, unlocked = 1, lvlPage = 0, shopPage = 0, nukes = 2, meatCount = 0;
+        int state = 3, score = 0, bannerT = 0, coins = 0, selPlane = 0, unlocked = 1, lvlPage = 0, shopPage = 0, nukes = 2, meatCount = 0;
         int[] prices = {0, 200, 450, 800, 1300, 2000, 3000, 4500, 6500, 10000}, pwr = {15, 25, 38, 52, 70, 95, 125, 165, 215, 290};
         int[] pLives = {3, 3, 4, 4, 5, 5, 6, 6, 7, 8}, pShots = {1, 2, 2, 3, 3, 4, 4, 5, 5, 7}, starsEarned = new int[101], upg = new int[10];
         String[] names = {"1. كلاسيك 3D", "2. المقاتلة", "3. الدبور", "4. الصقر", "5. العنقاء", "6. الجبار", "7. الشبح", "8. النجم", "9. المدمر", "10. الأسطورة"};
         int[] pCol = {Color.rgb(220,40,40), Color.rgb(0,176,255), Color.rgb(0,230,118), Color.rgb(179,136,255), Color.rgb(255,215,0), Color.rgb(255,145,0), Color.rgb(255,61,0), Color.rgb(245,0,87), Color.rgb(213,0,249), Color.WHITE};
         int curLvl = 1, lives = 3, weapon = 1, laserType = 0, f = 0, bossHp = 0, bossMax = 100, shellHp = 0, shellMax = 100, hitsTaken = 0, shieldT = 0, nukeFlash = 0, bossType = 0, laserT = 0, waveType = 0;
         boolean over = false, win = false, boss = false, muted = false, bossShield = false, overheated = false;
-        ArrayList<float[]> bul = new ArrayList<>(), chk = new ArrayList<>(), eggs = new ArrayList<>(), gift = new ArrayList<>(), stars3D = new ArrayList<>(), sparks = new ArrayList<>(), rocks = new ArrayList<>(), feathers = new ArrayList<>(); int waveBanner = 0;
+        ArrayList<float[]> bul = new ArrayList<>(), chk = new ArrayList<>(), eggs = new ArrayList<>(), gift = new ArrayList<>(), stars3D = new ArrayList<>(), sparks = new ArrayList<>(), rocks = new ArrayList<>();
         Thread musicThread;
         public GameView(Context c) {
             super(c); prefs = c.getSharedPreferences("chicken_pro", 0);
@@ -102,13 +102,13 @@ public class MainActivity extends Activity {
                     float bx = 90 + col*((w-140)/5f), by = 160 + row*85;
                     chk.add(new float[]{bx, by, hpPerChicken, bx, by, (row*5+col)*0.4f});
                 }
-            waveBanner = 95; state = 1;
+            bannerT = 100; heat = 0; overheated = false; state = 1;
         }
         public boolean onTouchEvent(MotionEvent e) {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
-                if (state == 3) { if (ty > h*0.5f && ty < h*0.62f) { startLevel(1, w, h); } else if (ty >= h*0.62f && ty < h*0.75f) { state = 0; } else if (ty >= h*0.75f) { state = 2; } return true; } if (state == 0) {
+                if (state == 3) { if (Math.abs(tx-w/2f)<260 && Math.abs(ty-h*0.6f)<60) { startLevel(1,w,h); beep(27,60); } return true; } if (state == 0) {
                     if (tx < 230 && ty < 120) { beep(27, 50); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/amrabdalslamahmedabdalslam-ai/HarbElFarakh/releases/latest"))); return true; }
                     if (ty > h - 170) { state = 2; shopPage = 0; beep(27, 50); return true; }
                     if (ty > h - 290 && ty <= h - 170) { if (tx < w/2f && lvlPage > 0) lvlPage--; else if (tx >= w/2f && lvlPage < 9) lvlPage++; beep(24, 40); return true; }
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
                             return true;
                         }
                     }
-                } else if (over || win) { state = 0; return true; }
+                } else if (win) { startLevel(curLvl+1,w,h); return true; } else if (over) { state = 3; return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
             if (state == 1) { px = Math.max(60, Math.min(w - 60, tx)); py = Math.max(350, Math.min(h - 100, ty - 70)); }
@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
             int w = getWidth(), h = getHeight(); f++;
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.82f; if(shake<1) shake=0; }
-            c.drawColor(Color.rgb(3, 5, 15)); p.setShader(new RadialGradient(w*0.25f, h*0.3f, w*0.6f, Color.argb(45, 110, 40, 180), Color.TRANSPARENT, Shader.TileMode.CLAMP)); c.drawCircle(w*0.25f, h*0.3f, w*0.6f, p); p.setShader(null);
+            c.drawColor(Color.rgb(3, 5, 15));
             // محرك نجوم الفضاء ثلاثية الأبعاد (3D Starfield Projection)
             float cx = w / 2f, cy = h / 2f;
             for(float[] s : stars3D) {
@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
                 c.drawCircle(sx, sy, sz, p);
             }
             p.setTextAlign(Paint.Align.CENTER);
-            if (state == 3) { drawChicken3D(c, w/2f, h*0.25f, 1.4f, 0); p.setColor(Color.YELLOW); p.setTextSize(62); c.drawText("CHICKEN INVADERS", w/2f, h*0.4f, p); p.setColor(Color.WHITE); p.setTextSize(34); c.drawText("GeoAMR Edition", w/2f, h*0.46f, p); p.setColor(Color.rgb(0,180,90)); c.drawRoundRect(w/2f-220, h*0.52f, w/2f+220, h*0.6f, 20, 20, p); p.setColor(Color.rgb(25,75,160)); c.drawRoundRect(w/2f-220, h*0.64f, w/2f+220, h*0.72f, 20, 20, p); p.setColor(Color.rgb(210,110,0)); c.drawRoundRect(w/2f-220, h*0.76f, w/2f+220, h*0.84f, 20, 20, p); p.setColor(Color.WHITE); c.drawText("ابدأ اللعب", w/2f, h*0.57f, p); c.drawText("المراحل (200)", w/2f, h*0.69f, p); c.drawText("المتجر", w/2f, h*0.81f, p); c.restore(); postInvalidateDelayed(16); return; }
+if (state == 3) { drawChicken3D(c, w/2f, h*0.24f, 1.4f, 0); p.setColor(Color.YELLOW); p.setTextSize(58); c.drawText("CHICKEN INVADERS 4", w/2f, h*0.36f, p); p.setColor(Color.rgb(255,140,0)); p.setTextSize(38); c.drawText("ULTIMATE OMELETTE", w/2f, h*0.42f, p); p.setColor(Color.rgb(25,75,165)); c.drawRoundRect(w/2f-240, h*0.54f, w/2f+240, h*0.65f, 25, 25, p); p.setColor(Color.WHITE); p.setTextSize(38); c.drawText("SAVE THE WORLD", w/2f, h*0.61f, p); c.restore(); postInvalidateDelayed(16); return; }
             if (state == 0) {
                 p.setColor(Color.YELLOW); p.setTextSize(50); c.drawText("حرب الفراخ 3D في الفضاء", w/2f, 82, p);
                 p.setColor(Color.LTGRAY); p.setTextSize(28); c.drawText("تطوير: GeoAMR", w/2f, 120, p);
@@ -289,19 +289,9 @@ public class MainActivity extends Activity {
             drawPlane3D(c, px, py, selPlane, bankAngle);
             for(Iterator<float[]> it=bul.iterator(); it.hasNext();) {
                 float[] b=it.next(); b[0]+=b[3]; b[1]-=54;
-                if (b[2]==1) { // Neutron Gun (أخضر متوهج)
-                    p.setColor(Color.argb(120, 0, 255, 100)); c.drawOval(b[0]-11, b[1]-5, b[0]+11, b[1]+52, p);
-                    p.setColor(Color.rgb(180, 255, 180)); c.drawOval(b[0]-5, b[1], b[0]+5, b[1]+46, p);
-                } else if (b[2]==2) { // Lightning Fryer (برق أزرق متعرج)
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5); p.setColor(Color.CYAN);
-                    c.drawLine(b[0], b[1]+60, b[0]-12, b[1]+40, p);
-                    c.drawLine(b[0]-12, b[1]+40, b[0]+12, b[1]+20, p);
-                    c.drawLine(b[0]+12, b[1]+20, b[0], b[1], p);
-                    p.setStyle(Paint.Style.FILL);
-                } else { // Ion Blaster (أحمر متوهج)
-                    p.setColor(Color.argb(130, 255, 40, 40)); c.drawRoundRect(b[0]-9, b[1]-4, b[0]+9, b[1]+46, 8, 8, p);
-                    p.setColor(Color.rgb(255, 220, 220)); c.drawRoundRect(b[0]-4, b[1], b[0]+4, b[1]+40, 4, 4, p);
-                }
+                if (b[2]==1) { p.setColor(Color.rgb(0, 255, 100)); c.drawOval(b[0]-7, b[1], b[0]+7, b[1]+48, p); } else if (b[2]==3) { p.setColor(Color.CYAN); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+60, p); } else if (b[2]==4) { p.setColor(Color.MAGENTA); c.drawCircle(b[0], b[1]+20, 12, p); }
+                else if (b[2]==2) { p.setColor(Color.YELLOW); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+65, p); }
+                else { p.setColor(Color.rgb(255, 60, 60)); c.drawRoundRect(b[0]-5, b[1], b[0]+5, b[1]+42, 5, 5, p); }
                 if(b[1]<0) it.remove();
             }
             if (waveType == 3 && f % 28 == 0 && !boss) rocks.add(new float[]{r.nextInt(Math.max(1,w-80))+40, -40, 14 + r.nextInt(8), 35 + r.nextInt(25)});
@@ -331,15 +321,14 @@ public class MainActivity extends Activity {
                         if(Math.abs(b[0]-ch[0])<48 && Math.abs(b[1]-ch[1])<48) {
                             if (b[2] != 2) bi.remove();
                             ch[2] -= getPwr(selPlane) * (b[2]==1 ? 1.25f : 1f); boom(b[0], b[1], Color.YELLOW, 4);
-                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); shake=10; beep(25, 35); boom(ch[0], ch[1], Color.WHITE, 12);
-                                for(int ft=0; ft<6; ft++) feathers.add(new float[]{ch[0], ch[1], (r.nextFloat()-0.5f)*14, -4f - r.nextFloat()*6, r.nextFloat()*360, 45}); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
+                            if(ch[2]<=0) { score += 150 * curLvl; shake=10; beep(25, 35); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
                             break;
                         }
                     }
                     if(ch[1]>h-120) over=true;
                 }
                 if (chk.isEmpty() && !over) {
-                    if (curLvl % 5 == 0) { boss=true; bossMax=260 + (curLvl * 170); bossHp=bossMax; shellMax=180 + (curLvl * 120); shellHp=shellMax; bossX=w/2f; bossType=(curLvl/5)%3; laserT=0; }
+                    if (curLvl % 10 == 0) { boss=true; bossMax=260 + (curLvl * 170); bossHp=bossMax; shellMax=180 + (curLvl * 120); shellHp=shellMax; bossX=w/2f; bossType=(curLvl/5)%3; laserT=0; }
                     else { coins += 20 + curLvl*5; win = true; shake=20; beep(27, 100); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); }
                 }
             } else {
@@ -376,34 +365,13 @@ public class MainActivity extends Activity {
                 if (g[2] == 0) drawRoast3D(c, g[0], g[1], g[5]);
                 else { int[] gCols = {Color.RED, Color.GREEN, Color.YELLOW}; p.setColor(g[2]==1 ? gCols[(f/8)%3] : (g[2]==2 ? Color.BLUE : Color.MAGENTA)); c.drawRect(g[0]-20, g[1]-20, g[0]+20, g[1]+20, p); }
                 if(Math.abs(g[0]-px)<65 && Math.abs(g[1]-py)<65) {
-                    if (g[2]==0) { meatCount++; coins+=15; if(meatCount>=15){ meatCount=0; nukes++; beep(27, 100); } }
-                    else if(g[2]==1) { weapon=Math.min(8, weapon+1); laserType=(laserType+1)%3; }
+                    if (g[2]==0) { meatCount++; coins+=15; if(meatCount>=50){ meatCount=0; nukes++; beep(27, 100); } }
+                    else if(g[2]==1) { weapon=Math.min(8, weapon+1); laserType=(laserType+1)%5; }
                     else if(g[2]==2) shieldT=240; else nukes++;
                     beep(27, 60); boom(px, py, Color.CYAN, 12); it.remove();
                 } else if(g[1]>h) it.remove();
             }
             for(Iterator<float[]> it=sparks.iterator(); it.hasNext();) { float[] sp=it.next(); sp[2]*=0.94f; sp[3]*=0.94f; sp[0]+=sp[2]; sp[1]+=sp[3]; sp[4]--; p.setColor((int)sp[5]); c.drawCircle(sp[0], sp[1], sp[4]/3.5f, p); if(sp[4]<=0) it.remove(); }
-            for(Iterator<float[]> it=feathers.iterator(); it.hasNext();) {
-                float[] ft=it.next(); ft[3]+=0.25f; ft[0]+=ft[2]+(float)Math.sin(f*0.2)*2f; ft[1]+=ft[3]; ft[4]+=6f; ft[5]--;
-                c.save(); c.translate(ft[0], ft[1]); c.rotate(ft[4]);
-                p.setColor(Color.argb((int)Math.min(255, ft[5]*6), 255, 255, 255));
-                c.drawOval(-10, -4, 10, 4, p); c.restore();
-                if(ft[5]<=0 || ft[1]>h) it.remove();
-            }
-            if (waveBanner > 0) {
-                waveBanner--;
-                p.setTextAlign(Paint.Align.CENTER);
-                p.setColor(Color.argb(Math.min(220, waveBanner*5), 0, 0, 0));
-                c.drawRect(0, h*0.42f, w, h*0.56f, p);
-                p.setColor(Color.argb(Math.min(255, waveBanner*6), 255, 215, 0));
-                p.setTextSize(46); p.setFakeBoldText(true);
-                c.drawText("WAVE " + curLvl, w/2f, h*0.48f, p);
-                p.setColor(Color.argb(Math.min(255, waveBanner*6), 0, 230, 255));
-                p.setTextSize(30); p.setFakeBoldText(false);
-                String wName = (curLvl%5==0) ? "WARNING: BOSS APPROACHING!" : (waveType==3 ? "METEOR STORM!" : "THE CHICKEN INVASION");
-                c.drawText(wName, w/2f, h*0.53f, p);
-                p.setTextAlign(Paint.Align.LEFT);
-            }
             if (nukeFlash > 0) { c.drawColor(Color.argb(nukeFlash*9, 255, 255, 255)); nukeFlash--; }
             c.restore();
             p.setColor(Color.CYAN); p.setTextSize(32); c.drawText("فلوس:"+coins+"$ | فراخ:"+meatCount+"/15", 20, 68, p);
