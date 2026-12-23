@@ -9,7 +9,12 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
-        super.onCreate(b); requestWindowFeature(Window.FEATURE_NO_TITLE);
+        super.onCreate(b);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 101);
+            }
+        } requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(1024, 1024); setContentView(new GameView(this));
     }
     class GameView extends View {
