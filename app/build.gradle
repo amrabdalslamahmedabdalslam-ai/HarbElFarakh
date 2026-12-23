@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application' version '8.2.2'
+}
+
+android {
+    namespace 'com.mygame.space'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.mygame.space"
+        minSdk 21
+        targetSdk 34
+        versionCode 25
+        versionName "6.5"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("../mykey.jks")
+            storePassword "123456"
+            keyAlias "mykey"
+            keyPassword "123456"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+}
