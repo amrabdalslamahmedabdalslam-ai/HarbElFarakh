@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         Thread musicThread;
         void startThemeMusic() {
             if (musicThread != null) return;
-            musicThread = new Thread(() -> {
+            musicThread = new Thread(new Runnable() { public void run() {
                 int sr = 16000;
                 // ترددات لحن Chicken Invaders الكلاسيكي الحماسي
                 double[] freqs = {
@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
                         idx++;
                     }
                 } catch (Exception ignored) {}
-            });
+            }});
             musicThread.setDaemon(true);
             musicThread.start();
         }
