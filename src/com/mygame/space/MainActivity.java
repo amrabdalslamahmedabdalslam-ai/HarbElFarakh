@@ -14,15 +14,14 @@ public class MainActivity extends Activity {
     }
     class GameView extends View {
         Paint p = new Paint(1); Path plane = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
-        float px = 400, py = 1200, targetX = 400, targetY = 1200, vx = 0, vy = 0, bankAngle = 0;
-        float dir = 5f, bossX = 400, bossDir = 7f, shake = 0, heat = 0;
+        float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 6.5f, bossX = 400, bossDir = 8.5f, shake = 0;
         int state = 0, coins = 0, selPlane = 0, unlocked = 1, lvlPage = 0, shopPage = 0, nukes = 2, meatCount = 0;
-        int[] prices = {0, 200, 450, 800, 1300, 2000, 3000, 4500, 6500, 10000}, pwr = {10, 18, 28, 40, 55, 75, 100, 135, 180, 250};
+        int[] prices = {0, 200, 450, 800, 1300, 2000, 3000, 4500, 6500, 10000}, pwr = {12, 20, 32, 45, 60, 80, 110, 145, 190, 260};
         int[] pLives = {3, 3, 4, 4, 5, 5, 6, 6, 7, 8}, pShots = {1, 2, 2, 3, 3, 4, 4, 5, 5, 7}, starsEarned = new int[101], upg = new int[10];
-        String[] names = {"1. الصقر", "2. الأفعى", "3. الدبور", "4. الكوبرا", "5. العنقاء", "6. الجبار", "7. الشبح", "8. النجم", "9. المدمر", "10. الأسطورة"};
-        int[] pCol = {Color.rgb(0,230,118), Color.rgb(0,176,255), Color.rgb(0,229,255), Color.rgb(179,136,255), Color.rgb(255,215,0), Color.rgb(255,145,0), Color.rgb(255,61,0), Color.rgb(245,0,87), Color.rgb(213,0,249), Color.WHITE};
+        String[] names = {"1. كلاسيك I", "2. المقاتلة", "3. الدبور", "4. الصقر", "5. العنقاء", "6. الجبار", "7. الشبح", "8. النجم", "9. المدمر", "10. الأسطورة"};
+        int[] pCol = {Color.rgb(220,40,40), Color.rgb(0,176,255), Color.rgb(0,230,118), Color.rgb(179,136,255), Color.rgb(255,215,0), Color.rgb(255,145,0), Color.rgb(255,61,0), Color.rgb(245,0,87), Color.rgb(213,0,249), Color.WHITE};
         int curLvl = 1, lives = 3, weapon = 1, laserType = 0, f = 0, bossHp = 0, bossMax = 100, hitsTaken = 0, shieldT = 0, nukeFlash = 0, bossType = 0, laserT = 0, waveType = 0;
-        boolean over = false, win = false, boss = false, muted = false, bossShield = false, overheated = false, firing = false;
+        boolean over = false, win = false, boss = false, muted = false, bossShield = false;
         ArrayList<float[]> bul = new ArrayList<>(), chk = new ArrayList<>(), eggs = new ArrayList<>(), gift = new ArrayList<>(), bgStars = new ArrayList<>(), sparks = new ArrayList<>();
         public GameView(Context c) {
             super(c); prefs = c.getSharedPreferences("chicken_pro", 0);
@@ -31,7 +30,7 @@ public class MainActivity extends Activity {
             for(int i=1; i<=100; i++) starsEarned[i] = prefs.getInt("st_"+i, 0);
             for(int i=0; i<10; i++) upg[i] = prefs.getInt("upg_"+i, 1);
             try { tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 65); } catch (Exception ignored) {}
-            for(int i=0; i<50; i++) bgStars.add(new float[]{r.nextInt(1200), r.nextInt(2000), r.nextInt(4)+1});
+            for(int i=0; i<55; i++) bgStars.add(new float[]{r.nextInt(1200), r.nextInt(2000), r.nextInt(4)+2});
         }
         void save() {
             SharedPreferences.Editor e = prefs.edit().putInt("coins", coins).putInt("sel", selPlane).putInt("unl", unlocked).putInt("nukes", nukes).putBoolean("mute", muted);
@@ -39,8 +38,8 @@ public class MainActivity extends Activity {
             for(int i=0; i<10; i++) e.putInt("upg_"+i, upg[i]); e.apply();
         }
         void beep(int t, int d) { if(!muted && tg!=null) try { tg.startTone(t, d); } catch (Exception ignored) {} }
-        void boom(float x, float y, int col, int cnt) { for(int i=0; i<cnt; i++) sparks.add(new float[]{x, y, (r.nextFloat()-0.5f)*20, (r.nextFloat()-0.5f)*20, 26, col}); }
-        int getPwr(int i) { return pwr[i] + (upg[i] - 1) * (10 + i * 5); }
+        void boom(float x, float y, int col, int cnt) { for(int i=0; i<cnt; i++) sparks.add(new float[]{x, y, (r.nextFloat()-0.5f)*22, (r.nextFloat()-0.5f)*22, 22, col}); }
+        int getPwr(int i) { return pwr[i] + (upg[i] - 1) * (12 + i * 5); }
         void triggerNuke() {
             if (nukes <= 0) return;
             nukes--; save(); nukeFlash = 25; shake = 45; beep(27, 250); eggs.clear();
@@ -49,8 +48,8 @@ public class MainActivity extends Activity {
             if (boss && !bossShield) { bossHp -= getPwr(selPlane) * 15; boom(bossX, 220, Color.RED, 35); }
         }
         void startLevel(int lvl, int w, int h) {
-            curLvl = lvl; lives = pLives[selPlane]; weapon = 1; hitsTaken = 0; shieldT = 120; laserT = 0; heat = 0; overheated = false;
-            px = w / 2f; py = h - 180; targetX = px; targetY = py; vx = 0; vy = 0; bankAngle = 0;
+            curLvl = lvl; lives = pLives[selPlane]; weapon = 1; hitsTaken = 0; shieldT = 100; laserT = 0;
+            px = w / 2f; py = h - 180; lastPx = px; bankAngle = 0;
             over = false; win = false; boss = false; chk.clear(); bul.clear(); eggs.clear(); gift.clear();
             waveType = lvl % 3;
             int rows = Math.min(5, 2 + (lvl / 15)), hpPerChicken = 10 + (lvl * 7);
@@ -63,10 +62,7 @@ public class MainActivity extends Activity {
         }
         public boolean onTouchEvent(MotionEvent e) {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
-            int act = e.getAction();
-            if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) firing = false;
-            if (act == MotionEvent.ACTION_DOWN) {
-                firing = true;
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
                 if (state == 0) {
                     if (tx < 230 && ty < 120) { beep(27, 50); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/amrabdalslamahmedabdalslam-ai/HarbElFarakh/releases/latest"))); return true; }
@@ -93,27 +89,30 @@ public class MainActivity extends Activity {
                 } else if (over || win) { state = 0; return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
-            if (state == 1) {
-                targetX = Math.max(60, Math.min(w - 60, tx));
-                targetY = Math.max(350, Math.min(h - 100, ty - 70));
-            }
+            if (state == 1) { px = Math.max(60, Math.min(w - 60, tx)); py = Math.max(350, Math.min(h - 100, ty - 70)); }
             return true;
         }
         void drawPlane(Canvas c, float x, float y, int type, float tilt) {
-            c.save();
-            c.translate(x, y);
-            c.rotate(tilt);
-            float span = 55 + type * 4;
-            plane.reset(); plane.moveTo(0, -20); plane.lineTo(-span, 28); plane.lineTo(-span, 42); plane.lineTo(0, 18); plane.lineTo(span, 42); plane.lineTo(span, 28); plane.close();
-            p.setColor(pCol[type]); p.setAlpha(180); c.drawPath(plane, p); p.setAlpha(255);
-            plane.reset(); plane.moveTo(0, -72); plane.lineTo(-18, 45); plane.lineTo(18, 45); plane.close();
-            p.setColor(pCol[type]); c.drawPath(plane, p);
-            p.setColor(Color.WHITE); c.drawOval(-7, -28, 7, 2, p);
+            c.save(); c.translate(x, y); c.rotate(tilt);
+            float span = 62 + type * 3;
+            p.setColor(Color.rgb(180, 195, 210));
+            plane.reset(); plane.moveTo(0, -10); plane.lineTo(-span, 35); plane.lineTo(-span+12, 48); plane.lineTo(0, 22); plane.lineTo(span-12, 48); plane.lineTo(span, 35); plane.close();
+            c.drawPath(plane, p);
+            p.setColor(pCol[type]);
+            c.drawRect(-span+4, 15, -span+14, 42, p); c.drawRect(span-14, 15, span-4, 42, p);
+            plane.reset(); plane.moveTo(0, -35); plane.lineTo(-span*0.65f, 18); plane.lineTo(0, 8); plane.lineTo(span*0.65f, 18); plane.close();
+            c.drawPath(plane, p);
+            p.setColor(Color.rgb(235, 240, 245));
+            plane.reset(); plane.moveTo(0, -76); plane.lineTo(-16, 48); plane.lineTo(16, 48); plane.close();
+            c.drawPath(plane, p);
+            p.setColor(Color.rgb(0, 220, 255)); c.drawOval(-8, -32, 8, 4, p);
+            p.setColor(f%4<2 ? Color.CYAN : Color.rgb(255, 160, 0));
+            c.drawOval(-13, 48, -4, 72+r.nextInt(15), p); c.drawOval(4, 48, 13, 72+r.nextInt(15), p);
             c.restore();
-            if (shieldT > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setColor(Color.CYAN); c.drawCircle(x, y, 78 + (float)Math.sin(f*0.3)*5, p); p.setStyle(Paint.Style.FILL); }
+            if (shieldT > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setColor(Color.CYAN); c.drawCircle(x, y, 82 + (float)Math.sin(f*0.3)*5, p); p.setStyle(Paint.Style.FILL); }
         }
         void drawChicken(Canvas c, float x, float y, float sc, int bType) {
-            float fl = (float)Math.sin(f * 0.3f) * 8 * sc;
+            float fl = (float)Math.sin(f * 0.35f) * 8 * sc;
             p.setColor(bType==1 ? Color.MAGENTA : (bType==2 ? Color.CYAN : Color.rgb(255, 110, 64)));
             c.drawOval(x-44*sc, y-12*sc+fl, x-16*sc, y+16*sc+fl, p); c.drawOval(x+16*sc, y-12*sc+fl, x+44*sc, y+16*sc+fl, p);
             p.setColor(bType==2 ? Color.rgb(180,230,255) : Color.WHITE); c.drawCircle(x, y, 30*sc, p);
@@ -133,7 +132,7 @@ public class MainActivity extends Activity {
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.85f; if(shake<1) shake=0; }
             c.drawColor(Color.rgb(4, 6, 18));
-            for(float[] s : bgStars) { s[1] += s[2]*3; if(s[1]>h){ s[1]=0; s[0]=r.nextInt(Math.max(1,w)); } p.setColor(Color.argb(150, 180, 220, 255)); c.drawCircle(s[0], s[1], s[2], p); }
+            for(float[] s : bgStars) { s[1] += s[2]*4.5f; if(s[1]>h){ s[1]=0; s[0]=r.nextInt(Math.max(1,w)); } p.setColor(Color.argb(160, 180, 220, 255)); c.drawCircle(s[0], s[1], s[2], p); }
             p.setTextAlign(Paint.Align.CENTER);
             if (state == 0) {
                 p.setColor(Color.YELLOW); p.setTextSize(52); c.drawText("حرب الفراخ في الفضاء", w/2f, 82, p);
@@ -184,47 +183,42 @@ public class MainActivity extends Activity {
                 if (win) { int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); String st = (earned>=1?"★ ":"☆ ") + (earned>=2?"★ ":"☆ ") + (earned>=3?"★":"☆"); p.setColor(Color.YELLOW); p.setTextSize(65); c.drawText(st, w/2f, h/2f+10, p); }
                 p.setColor(Color.WHITE); p.setTextSize(42); c.drawText("اضغط عشان تكمل", w/2f, h/2f+100, p); p.setTextAlign(Paint.Align.LEFT); invalidate(); return;
             }
-            // فيزياء حركة الطائرة (عزم الدوران والانزلاق الناعم + الإمالة)
-            vx = (targetX - px) * 0.22f;
-            vy = (targetY - py) * 0.22f;
-            px += vx; py += vy;
-            bankAngle = Math.max(-28f, Math.min(28f, vx * 0.9f));
-
+            float dx = px - lastPx;
+            bankAngle = bankAngle * 0.7f + Math.max(-25f, Math.min(25f, dx * 1.2f)) * 0.3f;
+            lastPx = px;
             if (shieldT > 0) shieldT--;
-            if (firing && !overheated) { heat += 0.9f; if (heat >= 100) { heat = 100; overheated = true; beep(26, 120); } }
-            else { heat = Math.max(0, heat - 1.4f); if (heat <= 25) overheated = false; }
             p.setTextAlign(Paint.Align.LEFT);
-            int fireDelay = Math.max(4, 11 - (selPlane / 2) - (upg[selPlane] / 4));
-            if (firing && !overheated && f % fireDelay == 0) {
+            int fireDelay = Math.max(4, 9 - (selPlane / 2) - (upg[selPlane] / 4));
+            if (f % fireDelay == 0) {
                 beep(24, 20); int totalShots = Math.min(7, pShots[selPlane] + (weapon - 1));
-                for (int s = 0; s < totalShots; s++) { float offset = (s - (totalShots - 1) / 2f) * 26f; bul.add(new float[]{px + offset, py - 60 + Math.abs(offset)*0.4f, laserType, vx * 0.15f}); }
+                for (int s = 0; s < totalShots; s++) { float offset = (s - (totalShots - 1) / 2f) * 26f; bul.add(new float[]{px + offset, py - 60 + Math.abs(offset)*0.4f, laserType}); }
             }
             drawPlane(c, px, py, selPlane, bankAngle);
             for(Iterator<float[]> it=bul.iterator(); it.hasNext();) {
-                float[] b=it.next(); b[0]+=b[3]; b[1]-=36;
+                float[] b=it.next(); b[1]-=44;
                 if (b[2]==1) { p.setColor(Color.rgb(255, 60, 0)); c.drawCircle(b[0], b[1], 13, p); }
-                else if (b[2]==2) { p.setColor(Color.YELLOW); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+45, p); }
-                else { p.setColor(Color.CYAN); c.drawRoundRect(b[0]-5, b[1], b[0]+5, b[1]+35, 5, 5, p); }
+                else if (b[2]==2) { p.setColor(Color.YELLOW); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+48, p); }
+                else { p.setColor(Color.CYAN); c.drawRoundRect(b[0]-5, b[1], b[0]+5, b[1]+38, 5, 5, p); }
                 if(b[1]<0) it.remove();
             }
             if (!boss) {
                 boolean edge = false;
                 for(float[] ch : chk) {
-                    ch[5] += 0.06f; ch[3] += dir;
+                    ch[5] += 0.07f; ch[3] += dir;
                     if(ch[3]>w-70 || ch[3]<70) edge=true;
                     if (waveType == 1) { ch[0] = ch[3]; ch[1] = ch[4] + (float)Math.sin(ch[5])*35; }
                     else if (waveType == 2) { ch[0] = ch[3] + (float)Math.cos(ch[5])*45; ch[1] = ch[4] + (float)Math.sin(ch[5])*35; }
                     else { ch[0] = ch[3]; ch[1] = ch[4]; }
                 }
-                if (edge) { dir=-dir; for(float[] ch : chk) ch[4]+=22; }
-                if (f % Math.max(12, 38-(curLvl/3)) == 0 && !chk.isEmpty()) { float[] s=chk.get(r.nextInt(chk.size())); eggs.add(new float[]{s[0], s[1]+35, 0, 5f}); }
+                if (edge) { dir=-dir; for(float[] ch : chk) ch[4]+=24; }
+                if (f % Math.max(12, 36-(curLvl/3)) == 0 && !chk.isEmpty()) { float[] s=chk.get(r.nextInt(chk.size())); eggs.add(new float[]{s[0], s[1]+35, 0, 7f}); }
                 for(Iterator<float[]> it=chk.iterator(); it.hasNext();) {
                     float[] ch=it.next(); drawChicken(c, ch[0], ch[1], 1.0f, 0);
                     for(Iterator<float[]> bi=bul.iterator(); bi.hasNext();) {
                         float[] b=bi.next();
                         if(Math.abs(b[0]-ch[0])<(b[2]==1?60:45) && Math.abs(b[1]-ch[1])<45) {
                             bi.remove(); ch[2] -= getPwr(selPlane) * (b[2]==2 ? 1.3f : 1f); boom(b[0], b[1], Color.YELLOW, 5);
-                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); shake=12; beep(25, 40); boom(ch[0], ch[1], Color.WHITE, 14); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*14, -12f, 0}); it.remove(); }
+                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); shake=12; beep(25, 40); boom(ch[0], ch[1], Color.WHITE, 14); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*16, -13f, 0}); it.remove(); }
                             break;
                         }
                     }
@@ -239,7 +233,7 @@ public class MainActivity extends Activity {
                 bossX+=bossDir; if(bossX>w-140 || bossX<140) bossDir=-bossDir;
                 bossShield = (bossType == 2 && (f % 180) < 60);
                 if (bossType == 1) { laserT++; if (laserT % 140 > 90) { p.setColor(Color.argb(180, 255, 0, 80)); c.drawRect(bossX-25, 280, bossX+25, h, p); if (Math.abs(px - bossX) < 55 && shieldT <= 0 && f % 10 == 0) { lives--; hitsTaken++; shake=25; if(lives<=0) over=true; } } }
-                if(f%18==0) { eggs.add(new float[]{bossX-55, 290, bossType==0?1:0, 6f}); eggs.add(new float[]{bossX+55, 290, 0, 6f}); }
+                if(f%18==0) { eggs.add(new float[]{bossX-55, 290, bossType==0?1:0, 8f}); eggs.add(new float[]{bossX+55, 290, 0, 8f}); }
                 drawChicken(c, bossX, 220, 2.8f, bossType);
                 p.setColor(Color.DKGRAY); c.drawRect(w/2f-180, 100, w/2f+180, 118, p);
                 p.setColor(bossShield ? Color.BLUE : Color.GREEN); c.drawRect(w/2f-180, 100, w/2f-180+(360f*bossHp/bossMax), 118, p);
@@ -252,16 +246,14 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-            // فيزياء تسارع البيض بالجاذبية
             for(Iterator<float[]> it=eggs.iterator(); it.hasNext();) {
-                float[] eg=it.next(); eg[3] += 0.35f; eg[1] += eg[3];
+                float[] eg=it.next(); eg[3] += 0.45f; eg[1] += eg[3];
                 p.setColor(eg[2]==1 ? Color.RED : Color.rgb(255,248,225)); c.drawOval(eg[0]-12,eg[1]-16,eg[0]+12,eg[1]+16,p);
                 if(Math.abs(eg[0]-px)<55 && Math.abs(eg[1]-py)<55) { it.remove(); if (shieldT <= 0) { lives--; hitsTaken++; shake=28; beep(26, 150); boom(px, py, Color.RED, 25); if(lives<=0) over=true; } else boom(px, py, Color.CYAN, 12); }
                 else if(eg[1]>h) { if (eg[2]==1) { boom(eg[0], h-30, Color.RED, 20); if(Math.abs(eg[0]-px)<140 && shieldT<=0) { lives--; hitsTaken++; if(lives<=0) over=true; } } it.remove(); }
             }
-            // فيزياء القفز والجاذبية والارتداد لأفخاذ الدجاج والهدايا
             for(Iterator<float[]> it=gift.iterator(); it.hasNext();) {
-                float[] g=it.next(); g[4] += 0.55f; g[0] += g[3]; g[1] += g[4]; g[5] += g[3] * 1.5f;
+                float[] g=it.next(); g[4] += 0.65f; g[0] += g[3]; g[1] += g[4]; g[5] += g[3] * 1.5f;
                 if (g[0] < 30 || g[0] > w - 30) g[3] = -g[3] * 0.8f;
                 if (g[2] == 0) drawRoast(c, g[0], g[1], g[5]);
                 else { p.setColor(g[2]==1 ? Color.CYAN : (g[2]==2 ? Color.BLUE : Color.RED)); c.drawCircle(g[0],g[1],22,p); }
@@ -276,12 +268,9 @@ public class MainActivity extends Activity {
             if (nukeFlash > 0) { c.drawColor(Color.argb(nukeFlash*9, 255, 255, 255)); nukeFlash--; }
             c.restore();
             p.setColor(Color.CYAN); p.setTextSize(32); c.drawText("فلوس:"+coins+"$ | فراخ:"+meatCount+"/15", 20, 68, p);
-            p.setColor(Color.YELLOW); c.drawText("م"+curLvl, w/2f+40, 68, p);
+            p.setColor(Color.YELLOW); c.drawText("مرحلة "+curLvl+" [قوة:"+getPwr(selPlane)+"]", w/2f-120, 68, p);
             p.setColor(Color.RED); c.drawText("♥"+lives, w-155, 68, p);
             p.setTextSize(38); c.drawText(muted ? "🔇" : "🔊", w-65, 72, p);
-            p.setColor(Color.DKGRAY); c.drawRect(25, 88, 265, 108, p);
-            p.setColor(overheated ? Color.RED : (heat > 70 ? Color.rgb(255,140,0) : Color.GREEN));
-            c.drawRect(25, 88, 25 + (240f * heat / 100f), 108, p);
             if (nukes > 0) { p.setColor(Color.rgb(220, 40, 40)); c.drawCircle(85, h-110, 62, p); p.setColor(Color.WHITE); p.setTextSize(28); c.drawText("نووي " + nukes, 35, h-102, p); }
             invalidate();
         }
