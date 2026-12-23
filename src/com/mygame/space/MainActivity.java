@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
             curLvl = lvl; lives = pLives[selPlane]; weapon = 1; hitsTaken = 0; shieldT = 90; laserT = 0; heat = 0; overheated = false;
             px = w / 2f; py = h - 180; lastPx = px; bankAngle = 0;
             over = false; win = false; boss = false; chk.clear(); bul.clear(); eggs.clear(); gift.clear(); rocks.clear();
-            waveType = lvl % 4;
+            waveType = (lvl % 10 == 4 || lvl % 10 == 9) ? 3 : (lvl % 3);
             int rows = Math.min(5, 2 + (lvl / 15)), hpPerChicken = 10 + (lvl * 7);
             for(int row=0; row<rows; row++)
                 for(int col=0; col<5; col++) {
@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
                 c.drawCircle(sx, sy, sz, p);
             }
             p.setTextAlign(Paint.Align.CENTER);
-if (state == 3) { drawChicken3D(c, w/2f, h*0.24f, 1.4f, 0); p.setColor(Color.YELLOW); p.setTextSize(58); c.drawText("CHICKEN INVADERS 4", w/2f, h*0.36f, p); p.setColor(Color.rgb(255,140,0)); p.setTextSize(38); c.drawText("ULTIMATE OMELETTE", w/2f, h*0.42f, p); p.setColor(Color.rgb(25,75,165)); c.drawRoundRect(w/2f-240, h*0.54f, w/2f+240, h*0.65f, 25, 25, p); p.setColor(Color.WHITE); p.setTextSize(38); c.drawText("SAVE THE WORLD", w/2f, h*0.61f, p); c.restore(); postInvalidateDelayed(16); return; }
+if (state == 3) { drawChicken3D(c, w/2f, h*0.23f, 1.4f, 0); p.setColor(Color.YELLOW); p.setTextSize(58); c.drawText("CHICKEN INVADERS 3", w/2f, h*0.35f, p); p.setColor(Color.rgb(255,140,0)); p.setTextSize(36); c.drawText("REVENGE OF THE YOLK", w/2f, h*0.41f, p); p.setColor(Color.rgb(25,75,165)); c.drawRoundRect(w/2f-240, h*0.54f, w/2f+240, h*0.65f, 25, 25, p); p.setColor(Color.WHITE); p.setTextSize(38); c.drawText("SAVE THE WORLD", w/2f, h*0.61f, p); c.restore(); postInvalidateDelayed(16); return; }
             if (state == 0) {
                 p.setColor(Color.YELLOW); p.setTextSize(50); c.drawText("حرب الفراخ 3D في الفضاء", w/2f, 82, p);
                 p.setColor(Color.LTGRAY); p.setTextSize(28); c.drawText("تطوير: GeoAMR", w/2f, 120, p);
@@ -289,7 +289,7 @@ if (state == 3) { drawChicken3D(c, w/2f, h*0.24f, 1.4f, 0); p.setColor(Color.YEL
             drawPlane3D(c, px, py, selPlane, bankAngle);
             for(Iterator<float[]> it=bul.iterator(); it.hasNext();) {
                 float[] b=it.next(); b[0]+=b[3]; b[1]-=54;
-                if (b[2]==1) { p.setColor(Color.rgb(0, 255, 100)); c.drawOval(b[0]-7, b[1], b[0]+7, b[1]+48, p); } else if (b[2]==3) { p.setColor(Color.CYAN); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+60, p); } else if (b[2]==4) { p.setColor(Color.MAGENTA); c.drawCircle(b[0], b[1]+20, 12, p); }
+                if (b[2]==1) { p.setColor(Color.rgb(0, 255, 100)); c.drawOval(b[0]-7, b[1], b[0]+7, b[1]+48, p); } else if (b[2]==3) { p.setColor(Color.CYAN); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+60, p); }
                 else if (b[2]==2) { p.setColor(Color.YELLOW); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+65, p); }
                 else { p.setColor(Color.rgb(255, 60, 60)); c.drawRoundRect(b[0]-5, b[1], b[0]+5, b[1]+42, 5, 5, p); }
                 if(b[1]<0) it.remove();
@@ -366,7 +366,7 @@ if (state == 3) { drawChicken3D(c, w/2f, h*0.24f, 1.4f, 0); p.setColor(Color.YEL
                 else { int[] gCols = {Color.RED, Color.GREEN, Color.YELLOW}; p.setColor(g[2]==1 ? gCols[(f/8)%3] : (g[2]==2 ? Color.BLUE : Color.MAGENTA)); c.drawRect(g[0]-20, g[1]-20, g[0]+20, g[1]+20, p); }
                 if(Math.abs(g[0]-px)<65 && Math.abs(g[1]-py)<65) {
                     if (g[2]==0) { meatCount++; coins+=15; if(meatCount>=50){ meatCount=0; nukes++; beep(27, 100); } }
-                    else if(g[2]==1) { weapon=Math.min(8, weapon+1); laserType=(laserType+1)%5; }
+                    else if(g[2]==1) { weapon=Math.min(8, weapon+1); laserType=(laserType+1)%4; }
                     else if(g[2]==2) shieldT=240; else nukes++;
                     beep(27, 60); boom(px, py, Color.CYAN, 12); it.remove();
                 } else if(g[1]>h) it.remove();
