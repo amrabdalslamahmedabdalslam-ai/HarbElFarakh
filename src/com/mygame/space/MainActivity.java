@@ -109,13 +109,13 @@ public class MainActivity extends Activity {
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
                 if (state == 3) {
-                    if (tx < 230 && ty < 120) { playSfx(3); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
+                    if (tx < 230 && ty < 120) { beep(27, 60); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
                     if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) {
                         int nextLvl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nextLvl = Math.min(200, i+1);
-                        startLevel(nextLvl, w, h); playSfx(3); return true;
+                        startLevel(nextLvl, w, h); beep(27, 60); return true;
                     }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; playSfx(0); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; playSfx(3); return true; }
+                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; beep(24, 30); return true; }
+                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; beep(27, 60); return true; }
                     return true;
                 }
                 if (state == 3) {
@@ -271,13 +271,13 @@ public class MainActivity extends Activity {
             }
             p.setTextAlign(Paint.Align.CENTER);
             if (state == 3) {
-                    if (tx < 230 && ty < 120) { playSfx(3); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
+                    if (tx < 230 && ty < 120) { beep(27, 60); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com"))); return true; }
                     if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.56f)) < 55) {
                         int nextLvl = 1; for(int i=1; i<=200; i++) if(starsEarned[i]>0) nextLvl = Math.min(200, i+1);
-                        startLevel(nextLvl, w, h); playSfx(3); return true;
+                        startLevel(nextLvl, w, h); beep(27, 60); return true;
                     }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; playSfx(0); return true; }
-                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; playSfx(3); return true; }
+                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.69f)) < 55) { state = 0; beep(24, 30); return true; }
+                    if (Math.abs(tx - w/2f) < 250 && Math.abs(ty - (h*0.82f)) < 55) { state = 2; shopPage = 0; beep(27, 60); return true; }
                     return true;
                 }
                 if (state == 3) {
