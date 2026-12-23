@@ -108,7 +108,12 @@ public class MainActivity extends Activity {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
-                if (state == 3) { if (Math.abs(tx-w/2f)<260 && Math.abs(ty-h*0.6f)<60) { startLevel(1,w,h); beep(27,60); } return true; } if (state == 0) {
+                if (state == 3) {
+                    if (Math.abs(tx-w/2f)<250 && Math.abs(ty-h*0.54f)<52) { startLevel(1,w,h); beep(27,60); }
+                    else if (Math.abs(tx-w/2f)<250 && Math.abs(ty-h*0.67f)<52) { state = 0; beep(24,40); }
+                    else if (Math.abs(tx-w/2f)<250 && Math.abs(ty-h*0.80f)<52) { state = 2; shopPage = 0; beep(27,60); }
+                    return true;
+                } if (state == 0) {
                     if (tx < 230 && ty < 120) { beep(27, 50); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/amrabdalslamahmedabdalslam-ai/HarbElFarakh/releases/latest"))); return true; }
                     if (ty > h - 170) { state = 2; shopPage = 0; beep(27, 50); return true; }
                     if (ty > h - 290 && ty <= h - 170) { if (tx < w/2f && lvlPage > 0) lvlPage--; else if (tx >= w/2f && lvlPage < 9) lvlPage++; beep(24, 40); return true; }
@@ -118,7 +123,7 @@ public class MainActivity extends Activity {
                         if (Math.abs(tx - bx) < 150 && Math.abs(ty - by) < 58) { if (lvlNum == 1 || starsEarned[lvlNum - 1] > 0) { startLevel(lvlNum, w, h); beep(27, 60); } return true; }
                     }
                 } else if (state == 2) {
-                    if (ty > h - 170) { state = 0; beep(24, 50); return true; }
+                    if (ty > h - 170) { state = 3; beep(24, 50); return true; }
                     if (ty > h - 290 && ty <= h - 170) { if (tx < w/2f) shopPage = 1 - shopPage; else if (coins >= 150) { coins -= 150; nukes++; save(); beep(25, 80); } return true; }
                     for (int idx = 0; idx < 5; idx++) {
                         int pIdx = shopPage * 5 + idx; float by = 260 + idx * 165;
