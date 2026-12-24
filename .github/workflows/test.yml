@@ -22,7 +22,7 @@ jobs:
       - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v8.1
-          name: HarbElFarakh v8.1
+          tag_name: v9.5
+          name: HarbElFarakh v9.5
           files: app/build/outputs/apk/release/*.apk
           prerelease: false
