@@ -12,6 +12,22 @@ public class MainActivity extends Activity {
         super.onCreate(b); requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(1024, 1024); setContentView(new GameView(this));
     }
+    
+    void playGalaxyBgm(int lvl) {
+        int idx = ((lvl - 1) / 10) % 10 + 1;
+        if (idx == curBgm) return;
+        curBgm = idx;
+        try {
+            if (mp != null) { mp.stop(); mp.release(); }
+            int resId = getResources().getIdentifier("bgm_" + idx, "raw", getPackageName());
+            if (resId != 0) {
+                mp = MediaPlayer.create(this, resId);
+                mp.setLooping(true);
+                mp.start();
+            }
+        } catch (Exception e) {}
+    }
+
     class GameView extends View {
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
         float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 10.5f, bossX = 400, bossDir = 10f, shake = 0, heat = 0;
