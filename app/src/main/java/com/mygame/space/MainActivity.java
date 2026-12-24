@@ -125,9 +125,9 @@ public class MainActivity extends Activity {
         waveType = (curLvl + subWave) % 4;
         int rows = Math.min(5, 3 + (subWave / 3)), cols = (subWave % 2 == 0) ? 6 : 5;
         int hp = 18 + (curLvl * 5) + (subWave * 3);
-        for (int r = 0; r < rows; r++) for (int col = 0; col < cols; col++) {
-            float bx = 85 + col * ((w - 130f) / cols), by = 150 + r * 80;
-            chk.add(new float[]{bx, -120 - r * 70, hp, bx, by, (r * cols + col) * 0.45f});
+        for (int row = 0; row < rows; row++) for (int col = 0; col < cols; col++) {
+            float bx = 85 + col * ((w - 130f) / cols), by = 150 + row * 80;
+            chk.add(new float[]{bx, -120 - row * 70, hp, bx, by, (row * cols + col) * 0.45f});
         }
         if (subWave % 3 == 0 && subWave < 10) {
             for (int ri = 0; ri < 3; ri++) {
