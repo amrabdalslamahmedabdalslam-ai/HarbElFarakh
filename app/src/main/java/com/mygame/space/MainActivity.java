@@ -8,18 +8,23 @@ import android.view.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
+    MediaPlayer mp; GameView gv;
+    void music() { if (mp == null || gv == null) return; try { if (gv.muted) { if (mp.isPlaying()) mp.pause(); } else mp.start(); } catch (Exception ignored) {} }
+    protected void onResume() { super.onResume(); music(); }
+    protected void onPause() { super.onPause(); try { if (mp != null && mp.isPlaying()) mp.pause(); } catch (Exception ignored) {} if (gv != null) { gv.isTouching = false; gv.save(); } }
+    protected void onDestroy() { if (mp != null) { mp.release(); mp = null; } super.onDestroy(); }
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         try {
-            android.media.MediaPlayer mp = android.media.MediaPlayer.create(this, R.raw.ci4_theme);
-            if (mp != null) { mp.setLooping(true); mp.start(); }
+            mp = MediaPlayer.create(this, R.raw.ci4_theme);
+            if (mp != null) { mp.setLooping(true); }
         } catch (Exception ignored) {}
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 101);
             }
         } requestWindowFeature(Window.FEATURE_NO_TITLE);
-        getWindow().setFlags(1024, 1024); setContentView(new GameView(this));
+        getWindow().setFlags(1024, 1024); gv = new GameView(this); setContentView(gv);
     }
     class GameView extends View {
         int vortexT = 0, spawnFlashT = 0, wingmenT = 0; java.util.List<float[]> barriers = new java.util.ArrayList<>(); java.util.List<float[]> feathers = new java.util.ArrayList<>();
@@ -136,12 +141,23 @@ public class MainActivity extends Activity {
             }
         }
     }
+    float lx, ly;
     public boolean onTouchEvent(MotionEvent e) {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
+            int act = e.getActionMasked();
+            if (act == MotionEvent.ACTION_POINTER_DOWN) {
+                int i = e.getActionIndex();
+                if (state == 1 && !over && !win && e.getX(i) < 160 && e.getY(i) > h - 240) triggerNuke();
+                return true;
+            }
+            if (act == MotionEvent.ACTION_POINTER_UP) {
+                if (e.getActionIndex() == 0) { lx = e.getX(1); ly = e.getY(1); }
+                return true;
+            }
             if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) isTouching = true;
             if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) isTouching = false;
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
-                if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
+                if (tx > w - 130 && ty < 130) { muted = !muted; save(); music(); return true; }
                 if (state == 0) {
                     if (tx < 230 && ty < 120) { beep(27, 50); getContext().startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/amrabdalslamahmedabdalslam-ai/HarbElFarakh/releases/latest"))); return true; }
                     if (ty > h - 170) { state = 2; shopPage = 0; beep(27, 50); return true; }
@@ -167,7 +183,10 @@ public class MainActivity extends Activity {
                 } else if (over || win) { state = 0; return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
-            if (state == 1) { px = Math.max(60, Math.min(w - 60, tx)); py = Math.max(350, Math.min(h - 100, ty - 70)); }
+            if (state == 1) {
+                if (act == MotionEvent.ACTION_MOVE) { px = Math.max(60, Math.min(w - 60, px + tx - lx)); py = Math.max(350, Math.min(h - 100, py + ty - ly)); }
+                lx = tx; ly = ty;
+            }
             return true;
         }
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
@@ -405,7 +424,7 @@ public class MainActivity extends Activity {
                         if (shellHp > 0) { shellHp -= getPwr(selPlane); shake=6; boom(b[0], b[1], Color.WHITE, 6); if(shellHp<=0) boom(bossX, 220, Color.WHITE, 35); }
                         else if (!bossShield) { bossHp -= getPwr(selPlane); shake=8; boom(b[0], b[1], Color.rgb(255,140,0), 7); }
                         else boom(b[0], b[1], Color.CYAN, 4);
-                        if(bossHp<=0) { coins += 70 + curLvl*15; win = true; shake=35; beep(27, 120); boom(bossX, 220, Color.YELLOW, 40); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); break; }
+                        if(bossHp<=0 && !win) { coins += 70 + curLvl*15; win = true; shake=35; beep(27, 120); boom(bossX, 220, Color.YELLOW, 40); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); break; }
                     }
                 }
             }
