@@ -219,7 +219,6 @@ public class MainActivity extends Activity {
         p.setColor(f%4<2 ? Color.WHITE : Color.rgb(190, 60, 255));
         c.drawOval(-15, 50, -7, 82+r.nextInt(22), p); c.drawOval(7, 50, 15, 82+r.nextInt(22), p);
         c.restore();
-        if(state==1) CI4System.draw(c,p,px,py,w,h,curLvl,MainActivity.this);
             if (shieldT > 0) {
             p.setShader(new RadialGradient(x, y, 92, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
             c.drawCircle(x, y, 92, p); p.setShader(null);
@@ -262,7 +261,7 @@ public class MainActivity extends Activity {
             int w = getWidth(), h = getHeight(); f++;
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.82f; if(shake<1) shake=0; }
-            android.graphics.Bitmap gb = getBg(curLvl % 3); if (gb != null) c.drawBitmap(gb, null, new RectF(0, 0, w, h), null); else Bitmap b3=CI4System.bgs[((curLvl-1)/10)%5]; if(b3!=null) c.drawBitmap(b3,null,new RectF(0,0,w,h),null); else c.drawColor(Color.rgb(3, 5, 15));
+            android.graphics.Bitmap gb = getBg(curLvl % 3); if (gb != null) c.drawBitmap(gb, null, new RectF(0, 0, w, h), null); else { Bitmap b3=CI4System.bgs[((curLvl-1)/10)%5]; if(b3!=null) c.drawBitmap(b3,null,new RectF(0,0,w,h),null); else c.drawColor(Color.rgb(3, 5, 15)); }
             // محرك نجوم الفضاء ثلاثية الأبعاد (3D Starfield Projection)
             float cx = w / 2f, cy = h / 2f;
             for(float[] s : stars3D) {
