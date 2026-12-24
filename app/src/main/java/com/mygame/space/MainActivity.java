@@ -43,9 +43,9 @@ public class MainActivity extends Activity {
             for(int i=0; i<10; i++) upg[i] = prefs.getInt("upg_"+i, 1);
             try { tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 65); } catch (Exception ignored) {}
             for(int i=0; i<45; i++) stars3D.add(new float[]{(r.nextFloat()-0.5f)*2000, (r.nextFloat()-0.5f)*2000, r.nextFloat()*1000 + 10});
-            startThemeMusic();
+            // startThemeMusic();
         }
-        void startThemeMusic() {
+        void startThemeMusic() { if(true) return;
             if (musicThread != null) return;
             musicThread = new Thread(new Runnable() { public void run() {
                 int sr = 16000;
