@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
             int w = getWidth(), h = getHeight(); f++;
             c.save();
             if (shake > 0) { c.translate((r.nextFloat()-0.5f)*shake, (r.nextFloat()-0.5f)*shake); shake *= 0.82f; if(shake<1) shake=0; }
-            Bitmap b3=CI4System.bgs[((curLvl-1)/10)%5]; if(b3!=null) c.drawBitmap(b3,null,new RectF(0,0,w,h),null); else c.drawColor(Color.rgb(3, 5, 15));
+            { Bitmap b3=CI4System.bgs[((curLvl-1)/10)%5]; if(b3!=null) c.drawBitmap(b3,null,new RectF(0,0,w,h),null); else c.drawColor(Color.rgb(3, 5, 15)); }
             // محرك نجوم الفضاء ثلاثية الأبعاد (3D Starfield Projection)
             float cx = w / 2f, cy = h / 2f;
             for(float[] s : stars3D) {
