@@ -10,7 +10,7 @@ import java.util.*;
 public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b); requestWindowFeature(Window.FEATURE_NO_TITLE);
-        getWindow().setFlags(1024, 1024); setContentView(new GameView(this));
+        getWindow().setFlags(1024, 1024); CI4Core.init(this); setContentView(new GameView(this));
     }
     
     void playGalaxyBgm(int lvl) {
@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
                         }
                     }
                 } else if (over || win) { state = 0; return true; }
-                if (tx > w - 220 && ty < 130 && state == 1) { wepType = (wepType + 1) % 3; beep(35, 60); return true; }
+                if (tx > w - 220 && ty < 130 && state == 1) { CI4Core.activeWep = (CI4Core.activeWep + 1) % 10; wepType = CI4Core.activeWep % 3; beep(35, 60); return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
             if (state == 1) {
@@ -255,7 +255,7 @@ public class MainActivity extends Activity {
                 p.setColor(Color.rgb(180, 90, 20)); c.drawCircle(d[0], d[1], 14, p);
                 p.setColor(Color.WHITE); c.drawRect(d[0]-3, d[1]+10, d[0]+3, d[1]+24, p);
                 if (Math.hypot(d[0] - px, d[1] - py) < 65) {
-                    score += 250; drumsticks.remove(i);
+                    score += 250; CI4Core.foodMeter += 5; if (CI4Core.foodMeter >= 50) { CI4Core.foodMeter = 0; nukes++; } if (r.nextInt(8)==0) CI4Core.goldenKeys++; CI4Core.save(MainActivity.this); drumsticks.remove(i);
                     if (sPow != 0) sp.play(sPow, 0.8f, 0.8f, 1, 0, 1.2f);
                 } else if (d[1] > h) drumsticks.remove(i);
             }
@@ -274,6 +274,7 @@ public class MainActivity extends Activity {
                 c.drawText(waveTitle, w/2f, h*0.35f, p);
             }
 
+            CI4Core.drawHud(c, p, w, h, level);
             if (shieldT > 0) {
                 p.setShader(new RadialGradient(x, y, 90, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
                 c.drawCircle(x, y, 90, p); p.setShader(null);
@@ -402,7 +403,7 @@ public class MainActivity extends Activity {
                 p.setColor(Color.rgb(180, 90, 20)); c.drawCircle(d[0], d[1], 14, p);
                 p.setColor(Color.WHITE); c.drawRect(d[0]-3, d[1]+10, d[0]+3, d[1]+24, p);
                 if (Math.hypot(d[0] - px, d[1] - py) < 65) {
-                    score += 250; drumsticks.remove(i);
+                    score += 250; CI4Core.foodMeter += 5; if (CI4Core.foodMeter >= 50) { CI4Core.foodMeter = 0; nukes++; } if (r.nextInt(8)==0) CI4Core.goldenKeys++; CI4Core.save(MainActivity.this); drumsticks.remove(i);
                     if (sPow != 0) sp.play(sPow, 0.8f, 0.8f, 1, 0, 1.2f);
                 } else if (d[1] > h) drumsticks.remove(i);
             }
@@ -421,6 +422,7 @@ public class MainActivity extends Activity {
                 c.drawText(waveTitle, w/2f, h*0.35f, p);
             }
 
+            CI4Core.drawHud(c, p, w, h, level);
             if (shieldT > 0) shieldT--;
             p.setTextAlign(Paint.Align.LEFT);
             int fireDelay = Math.max(3, 8 - (selPlane / 2) - (upg[selPlane] / 4));
