@@ -10,7 +10,7 @@ import java.util.*;
 public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b); requestWindowFeature(Window.FEATURE_NO_TITLE);
-        getWindow().setFlags(1024, 1024); CI4Core.init(this); setContentView(new GameView(this));
+        getWindow().setFlags(1024, 1024); CI4Core.init(this); CI4System.init(this); setContentView(new GameView(this));
     }
     
     void playGalaxyBgm(int lvl) {
@@ -275,7 +275,8 @@ public class MainActivity extends Activity {
             }
 
             CI4Core.drawHud(c, p, w, h, level);
-            if (shieldT > 0) {
+            CI4System.draw(c,p,px,py,w,h,level,MainActivity.this);
+ if (shieldT > 0) {
                 p.setShader(new RadialGradient(x, y, 90, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
                 c.drawCircle(x, y, 90, p); p.setShader(null);
             }
@@ -331,7 +332,7 @@ public class MainActivity extends Activity {
             }
             p.setTextAlign(Paint.Align.CENTER);
             if (state == 0) {
-                p.setColor(Color.YELLOW); p.setTextSize(50); c.drawText("حرب الفراخ 3D في الفضاء", w/2f, 82, p);
+                p.setColor(CI4System.WC[CI4System.wepIdx]); p.setTextSize(50); c.drawText("حرب الفراخ 3D في الفضاء", w/2f, 82, p);
                 String[] rks = {"مجند طيار", "ملازم فضائي", "نقيب مجري", "قائد الأسطول", "أسطورة المجرة GeoAMR"};
                 String myRk = rks[Math.min(4, kills / 35)];
                 p.setColor(Color.rgb(255, 215, 0)); p.setTextSize(28); c.drawText("تطوير: GeoAMR  |  رتبتك: " + myRk, w/2f, 120, p);
@@ -341,7 +342,7 @@ public class MainActivity extends Activity {
                     boolean open = (lvlNum == 1 || starsEarned[lvlNum - 1] > 0);
                     p.setColor(open ? Color.rgb(25, 45, 90) : Color.rgb(30, 30, 40)); c.drawRoundRect(bx-145, by-55, bx+145, by+55, 18, 18, p);
                     p.setColor(open ? Color.WHITE : Color.GRAY); p.setTextSize(34); c.drawText(open ? "مرحلة " + lvlNum : "مقفول", bx, by - 5, p);
-                    if (open) { String st = (starsEarned[lvlNum]>=1?"★":"☆") + (starsEarned[lvlNum]>=2?"★":"☆") + (starsEarned[lvlNum]>=3?"★":"☆"); p.setColor(Color.YELLOW); p.setTextSize(30); c.drawText(st, bx, by + 35, p); }
+                    if (open) { String st = (starsEarned[lvlNum]>=1?"★":"☆") + (starsEarned[lvlNum]>=2?"★":"☆") + (starsEarned[lvlNum]>=3?"★":"☆"); p.setColor(CI4System.WC[CI4System.wepIdx]); p.setTextSize(30); c.drawText(st, bx, by + 35, p); }
                 }
                 p.setColor(Color.rgb(60, 80, 130)); c.drawRoundRect(60, h-270, w/2f-20, h-190, 20, 20, p); c.drawRoundRect(w/2f+20, h-270, w-60, h-190, 20, 20, p);
                 p.setColor(Color.WHITE); p.setTextSize(34); c.drawText("< اللي فات", w*0.28f, h-220, p); c.drawText("اللي جاي >", w*0.72f, h-220, p);
@@ -353,7 +354,7 @@ public class MainActivity extends Activity {
                 c.restore(); postInvalidateDelayed(12); return;
             }
             if (state == 2) {
-                p.setColor(Color.YELLOW); p.setTextSize(46); c.drawText("المتجر والترقية (" + (shopPage+1) + "/2)", w/2f, 85, p);
+                p.setColor(CI4System.WC[CI4System.wepIdx]); p.setTextSize(46); c.drawText("المتجر والترقية (" + (shopPage+1) + "/2)", w/2f, 85, p);
                 p.setColor(Color.CYAN); p.setTextSize(34); c.drawText("معاك: " + coins + "$  |  قنابل نووية: " + nukes, w/2f, 140, p);
                 for (int idx = 0; idx < 5; idx++) {
                     int i = shopPage * 5 + idx; float by = 260 + idx * 165;
@@ -378,7 +379,7 @@ public class MainActivity extends Activity {
             }
             if (over || win) {
                 c.restore(); p.setColor(win ? Color.GREEN : Color.RED); p.setTextSize(65); c.drawText(win ? "عاش! خلصت مرحلة " + curLvl : "خسرت يا بطل!", w/2f, h/2f-80, p);
-                if (win) { int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); String st = (earned>=1?"★ ":"☆ ") + (earned>=2?"★ ":"☆ ") + (earned>=3?"★":"☆"); p.setColor(Color.YELLOW); p.setTextSize(65); c.drawText(st, w/2f, h/2f+10, p); }
+                if (win) { int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); String st = (earned>=1?"★ ":"☆ ") + (earned>=2?"★ ":"☆ ") + (earned>=3?"★":"☆"); p.setColor(CI4System.WC[CI4System.wepIdx]); p.setTextSize(65); c.drawText(st, w/2f, h/2f+10, p); }
                 p.setColor(Color.WHITE); p.setTextSize(42); c.drawText("اضغط عشان تكمل", w/2f, h/2f+100, p); p.setTextAlign(Paint.Align.LEFT); postInvalidateDelayed(12); return;
             }
             float dx = px - lastPx;
@@ -423,7 +424,8 @@ public class MainActivity extends Activity {
             }
 
             CI4Core.drawHud(c, p, w, h, level);
-            if (shieldT > 0) shieldT--;
+            CI4System.draw(c,p,px,py,w,h,level,MainActivity.this);
+ if (shieldT > 0) shieldT--;
             p.setTextAlign(Paint.Align.LEFT);
             int fireDelay = Math.max(3, 8 - (selPlane / 2) - (upg[selPlane] / 4));
             if (!overheated) { heat += 0.35f; if (heat >= 100) { heat = 100; overheated = true; beep(27, 250); } }
@@ -440,7 +442,7 @@ public class MainActivity extends Activity {
             for(Iterator<float[]> it=bul.iterator(); it.hasNext();) {
                 float[] b=it.next(); b[0]+=b[3]; b[1]-=66;
                 if (b[2]==1) { p.setColor(Color.rgb(0, 255, 100)); c.drawRoundRect(b[0]-6, b[1], b[0]+6, b[1]+46, 6, 6, p); }
-                else if (b[2]==2) { p.setColor(Color.YELLOW); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+65, p); }
+                else if (b[2]==2) { p.setColor(CI4System.WC[CI4System.wepIdx]); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+65, p); }
                 else { p.setColor(Color.rgb(255, 60, 60)); c.drawRoundRect(b[0]-5, b[1], b[0]+5, b[1]+42, 5, 5, p); }
                 if(b[1]<0) it.remove();
             }
@@ -525,7 +527,7 @@ public class MainActivity extends Activity {
             if (nukeFlash > 0) { c.drawColor(Color.argb(nukeFlash*9, 255, 255, 255)); nukeFlash--; }
             c.restore();
             p.setColor(Color.CYAN); p.setTextSize(32); c.drawText("فلوس:"+coins+"$ | فراخ:"+meatCount+"/15", 20, 68, p);
-            p.setColor(Color.YELLOW); c.drawText("مرحلة "+curLvl+" [قوة:"+getPwr(selPlane)+"]", w/2f-120, 68, p);
+            p.setColor(CI4System.WC[CI4System.wepIdx]); c.drawText("مرحلة "+curLvl+" [قوة:"+getPwr(selPlane)+"]", w/2f-120, 68, p);
             p.setColor(Color.RED); c.drawText("♥"+lives, w-155, 68, p);
             p.setTextSize(38); c.drawText(muted ? "🔇" : "🔊", w-65, 72, p);
             p.setColor(Color.DKGRAY); c.drawRect(20, 88, 250, 106, p);
