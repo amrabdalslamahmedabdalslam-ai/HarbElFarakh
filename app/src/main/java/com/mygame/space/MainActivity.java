@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
         getWindow().setFlags(1024, 1024); setContentView(new GameView(this));
     }
     class GameView extends View {
+        android.media.SoundPool sp = new android.media.SoundPool.Builder().setMaxStreams(6).build();
+        int sLaser, sCluck;
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
         float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 10.5f, bossX = 400, bossDir = 10f, shake = 0, heat = 0;
         int state = 0, kills = 0, coins = 0, selPlane = 0, unlocked = 1, lvlPage = 0, shopPage = 0, nukes = 2, meatCount = 0;
@@ -339,7 +341,7 @@ public class MainActivity extends Activity {
                         if(Math.abs(b[0]-ch[0])<48 && Math.abs(b[1]-ch[1])<48) {
                             if (b[2] != 2) bi.remove();
                             ch[2] -= getPwr(selPlane) * (b[2]==1 ? 1.25f : 1f); boom(b[0], b[1], Color.YELLOW, 4);
-                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); kills++; shake=10; beep(25, 35); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
+                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); kills++; shake=10; beep(25, 35); if(!muted && sCluck!=0) sp.play(sCluck, 0.8f, 0.8f, 1, 0, 1f); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
                             break;
                         }
                     }
