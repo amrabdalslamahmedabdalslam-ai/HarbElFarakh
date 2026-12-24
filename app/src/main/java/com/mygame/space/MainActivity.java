@@ -125,9 +125,9 @@ public class MainActivity extends Activity {
         waveType = (curLvl + subWave) % 4;
         int rows = Math.min(5, 3 + (subWave / 3)), cols = (subWave % 2 == 0) ? 6 : 5;
         int hp = 18 + (curLvl * 5) + (subWave * 3);
-        for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) {
-            float bx = 85 + c * ((w - 130f) / cols), by = 150 + r * 80;
-            chk.add(new float[]{bx, -120 - r * 70, hp, bx, by, (r * cols + c) * 0.45f});
+        for (int r = 0; r < rows; r++) for (int col = 0; col < cols; col++) {
+            float bx = 85 + col * ((w - 130f) / cols), by = 150 + r * 80;
+            chk.add(new float[]{bx, -120 - r * 70, hp, bx, by, (r * cols + col) * 0.45f});
         }
         if (subWave % 3 == 0 && subWave < 10) {
             for (int ri = 0; ri < 3; ri++) {
@@ -520,7 +520,7 @@ public class MainActivity extends Activity {
                 waveMsgT--;
                 p.setColor(Color.argb(180, 0, 0, 0)); c.drawRect(0, h*0.42f, w, h*0.54f, p);
                 p.setColor(Color.YELLOW); p.setTextSize(42);
-                String msg = (subWave == 3) ? "⚠️ الموجة 3/3: استعد للزعيم!" : ("المستوى " + curLvl + " - الموجة " + subWave + " من 3");
+                String msg = (subWave == 10) ? "⚠️ الموجة 3/3: استعد للزعيم!" : ("المستوى " + curLvl + " - الموجة " + subWave + " من 3");
                 c.drawText(msg, w/2f, h*0.495f, p);
             }
             if (nukeFlash > 0) { c.drawColor(Color.argb(nukeFlash*9, 255, 255, 255)); nukeFlash--; }
