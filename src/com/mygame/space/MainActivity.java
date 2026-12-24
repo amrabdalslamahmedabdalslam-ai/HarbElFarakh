@@ -10,40 +10,8 @@ import java.util.*;
 public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b); requestWindowFeature(Window.FEATURE_NO_TITLE);
-        getWindow().setFlags(1024, 1024); CI4Core.init(this); CI4System.init(this); setContentView(new GameView(this));
+        getWindow().setFlags(1024, 1024); CI4System.init(this); setContentView(new GameView(this));
     }
-    
-    void playGalaxyBgm(int lvl) {
-        int idx = ((lvl - 1) / 10) % 10 + 1;
-        if (idx == curBgm) return;
-        curBgm = idx;
-        try {
-            if (mp != null) { mp.stop(); mp.release(); }
-            int resId = getResources().getIdentifier("bgm_" + idx, "raw", getPackageName());
-            if (resId != 0) {
-                mp = MediaPlayer.create(this, resId);
-                mp.setLooping(true);
-                mp.start();
-            }
-        } catch (Exception e) {}
-    }
-
-    
-    String getRank(int sc) {
-        if (sc >= 100000) return "أسطورة الأومليت 👑";
-        if (sc >= 50000) return "مدمر المجرات 🔥";
-        if (sc >= 25000) return "أدميرال الفضاء ⭐";
-        if (sc >= 10000) return "صياد الفراخ المحترف 🍗";
-        if (sc >= 3000) return "قائد سرب 🚀";
-        if (sc >= 1000) return "طيار مقاتل ✈️";
-        return "مجند جديد 🐣";
-    }
-
-    
-    java.util.ArrayList<float[]> drumsticks = new java.util.ArrayList<>();
-    java.util.ArrayList<float[]> splats = new java.util.ArrayList<>();
-    int[] top5 = new int[5];
-
     class GameView extends View {
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
         float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 10.5f, bossX = 400, bossDir = 10f, shake = 0, heat = 0;
@@ -163,121 +131,44 @@ public class MainActivity extends Activity {
                         }
                     }
                 } else if (over || win) { state = 0; return true; }
-                if (tx > w - 220 && ty < 130 && state == 1) { CI4Core.activeWep = (CI4Core.activeWep + 1) % 10; wepType = CI4Core.activeWep % 3; beep(35, 60); return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
-            if (state == 1) {
-                if (e.getAction() == MotionEvent.ACTION_DOWN) { touchX = tx; touchY = ty; }
-                else if (e.getAction() == MotionEvent.ACTION_MOVE) {
-                    px = Math.max(60, Math.min(w - 60, px + (tx - touchX) * 1.15f));
-                    py = Math.max(250, Math.min(h - 80, py + (ty - touchY) * 1.15f));
-                    touchX = tx; touchY = ty;
-                }
-            }
+            if (state == 1) { px = Math.max(60, Math.min(w - 60, tx)); py = Math.max(350, Math.min(h - 100, ty - 70)); }
             return true;
         }
-        
-        void recordScore(int sc) {
-            for (int i = 0; i < 5; i++) {
-                if (sc > top5[i]) {
-                    for (int j = 4; j > i; j--) top5[j] = top5[j-1];
-                    top5[i] = sc;
-                    getSharedPreferences("game", 0).edit().putInt("t" + i, top5[i]).apply();
-                    break;
-                }
-            }
-        }
-
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
             c.save(); c.translate(x, y); c.rotate(tilt);
-            float span = 66 + type * 2.5f;
-            int mainCol = (type == 0) ? Color.rgb(215, 35, 45) : pCol[type];
-            p.setColor(Color.argb(95, 0, 0, 0));
-            c.drawOval(-span*0.85f, 15, span*0.85f, 62, p);
-
-            p.setShader(new LinearGradient(-span, 0, span, 0, mainCol, Color.WHITE, Shader.TileMode.MIRROR));
-            path.reset();
-            if (type < 3) {
-                path.moveTo(0, -18); path.quadTo(-span*0.7f, -5, -span, 42);
-                path.lineTo(-span+18, 52); path.lineTo(-22, 26); path.lineTo(22, 26);
-                path.lineTo(span-18, 52); path.lineTo(span, 42); path.quadTo(span*0.7f, -5, 0, -18);
-            } else if (type < 7) {
-                path.moveTo(0, -28); path.lineTo(-span, 20); path.lineTo(-span+10, 50);
-                path.lineTo(-span*0.5f, 35); path.lineTo(-20, 45); path.lineTo(20, 45);
-                path.lineTo(span*0.5f, 35); path.lineTo(span-10, 50); path.lineTo(span, 20);
-            } else {
-                path.moveTo(0, -45); path.lineTo(-span*0.6f, -15); path.lineTo(-span, 15);
-                path.lineTo(-span*0.8f, 52); path.lineTo(-18, 30); path.lineTo(18, 30);
-                path.lineTo(span*0.8f, 52); path.lineTo(span, 15); path.lineTo(span*0.6f, -15);
-            }
-            path.close(); c.drawPath(path, p); p.setShader(null);
-
-            p.setColor(Color.rgb(185, 200, 220));
-            c.drawRoundRect(-span+4, 12, -span+14, 48, 4, 4, p);
-            c.drawRoundRect(span-14, 12, span-4, 48, 4, 4, p);
-            if (type >= 3) {
-                c.drawRoundRect(-span*0.55f-5, 2, -span*0.55f+5, 38, 3, 3, p);
-                c.drawRoundRect(span*0.55f-5, 2, span*0.55f+5, 38, 3, 3, p);
-            }
-            p.setShader(new LinearGradient(-22, 0, 22, 0, Color.rgb(150,165,185), Color.WHITE, Shader.TileMode.MIRROR));
-            path.reset(); path.moveTo(0, -86 - type); path.quadTo(-24, -20, -20, 48);
-            path.lineTo(20, 48); path.quadTo(24, -20, 0, -86 - type); path.close();
+            float span = 65 + type * 3;
+            // ظل سفلي ثلاثي الأبعاد لإعطاء عمق مجسم
+            p.setColor(Color.argb(90, 0, 0, 0));
+            c.drawOval(-span*0.8f, 10, span*0.8f, 58, p);
+            // الأجنحة السفلية بتدرج إضاءة 3D معدني
+            p.setShader(new LinearGradient(-span, 0, span, 0, Color.rgb(90,105,125), Color.rgb(220,235,250), Shader.TileMode.MIRROR));
+            path.reset(); path.moveTo(0, -12); path.lineTo(-span, 36); path.lineTo(-span+14, 50); path.lineTo(0, 24); path.lineTo(span-14, 50); path.lineTo(span, 36); path.close();
             c.drawPath(path, p); p.setShader(null);
-
-            p.setColor(mainCol);
-            c.drawRect(-14, 10, -8, 44, p); c.drawRect(8, 10, 14, 44, p);
-            p.setShader(new RadialGradient(-3, -28, 22, Color.WHITE, type >= 7 ? Color.rgb(255, 180, 0) : Color.rgb(0, 140, 255), Shader.TileMode.CLAMP));
-            c.drawOval(-10, -42, 10, -4, p); p.setShader(null);
-
-            p.setColor(Color.argb(150, 0, 200, 255));
-            c.drawCircle(-11, 54, 11, p); c.drawCircle(11, 54, 11, p);
-            p.setColor(f%4<2 ? Color.WHITE : Color.rgb(255, 190, 0));
-            c.drawOval(-15, 48, -6, 76+r.nextInt(18), p); c.drawOval(6, 48, 15, 76+r.nextInt(18), p);
-            if (type >= 7) c.drawOval(-5, 50, 5, 84+r.nextInt(20), p);
+            // مدافع الليزر الجانبية 3D
+            p.setColor(pCol[type]);
+            c.drawRoundRect(-span+3, 12, -span+15, 44, 4, 4, p); c.drawRoundRect(span-15, 12, span-3, 44, 4, 4, p);
+            // الأجنحة الأمامية المجسمة
+            path.reset(); path.moveTo(0, -38); path.lineTo(-span*0.65f, 18); path.lineTo(0, 8); path.lineTo(span*0.65f, 18); path.close();
+            c.drawPath(path, p);
+            // البدن المركزي الصاروخي بتدرج إضاءة أسطواني 3D
+            p.setShader(new LinearGradient(-18, 0, 18, 0, Color.rgb(130,140,155), Color.WHITE, Shader.TileMode.MIRROR));
+            path.reset(); path.moveTo(0, -80); path.lineTo(-18, 50); path.lineTo(18, 50); path.close();
+            c.drawPath(path, p); p.setShader(null);
+            // قمرة القيادة الزجاجية 3D مع لمعة ضوء
+            p.setShader(new RadialGradient(-3, -24, 18, Color.WHITE, Color.rgb(0, 150, 255), Shader.TileMode.CLAMP));
+            c.drawOval(-9, -36, 9, 4, p); p.setShader(null);
+            // لهب المحرك المتوهج 3D
+            p.setColor(Color.argb(140, 0, 220, 255));
+            c.drawCircle(-9, 56, 12, p); c.drawCircle(9, 56, 12, p);
+            p.setColor(f%4<2 ? Color.WHITE : Color.rgb(255, 180, 0));
+            c.drawOval(-13, 50, -4, 78+r.nextInt(20), p); c.drawOval(4, 50, 13, 78+r.nextInt(20), p);
             c.restore();
-            
-            p.setColor(Color.DKGRAY); c.drawRect(w/2f - 120, 25, w/2f + 120, 42, p);
-            p.setColor(overheated ? Color.RED : (weaponHeat > 70 ? Color.rgb(255,140,0) : Color.CYAN));
-            c.drawRect(w/2f - 118, 27, w/2f - 118 + (236 * (weaponHeat / 100f)), 40, p);
-
-            
-            // تحديث ورسم بقع البيض المكسور
-            for (int i = splats.size() - 1; i >= 0; i--) {
-                float[] sp2 = splats.get(i); sp2[2] -= 1f;
-                if (sp2[2] <= 0) { splats.remove(i); continue; }
-                p.setColor(Color.argb((int)Math.min(200, sp2[2]*2), 255, 220, 0));
-                c.drawOval(sp2[0]-22, h-45, sp2[0]+22, h-25, p);
-            }
-            // تحديث ورسم الأوراك المشوية 🍗
-            for (int i = drumsticks.size() - 1; i >= 0; i--) {
-                float[] d = drumsticks.get(i); d[1] += 5f;
-                p.setColor(Color.rgb(180, 90, 20)); c.drawCircle(d[0], d[1], 14, p);
-                p.setColor(Color.WHITE); c.drawRect(d[0]-3, d[1]+10, d[0]+3, d[1]+24, p);
-                if (Math.hypot(d[0] - px, d[1] - py) < 65) {
-                    score += 250; CI4Core.foodMeter += 5; if (CI4Core.foodMeter >= 50) { CI4Core.foodMeter = 0; nukes++; } if (r.nextInt(8)==0) CI4Core.goldenKeys++; CI4Core.save(MainActivity.this); drumsticks.remove(i);
-                    if (sPow != 0) sp.play(sPow, 0.8f, 0.8f, 1, 0, 1.2f);
-                } else if (d[1] > h) drumsticks.remove(i);
-            }
-
-            
-            if (waveBannerT > 0) {
-            android.graphics.Bitmap gb = getBg(curLvl % 3); if (gb != null) c.drawBitmap(gb, null, new RectF(0, 0, w, h), null); else { Bitmap b3=CI4System.bgs[((curLvl-1)/10)%5]; if(b3!=null) c.drawBitmap(b3,null,new RectF(0,0,w,h),null); else c.drawColor(Color.rgb(3, 5, 15)); }
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4);
-                p.setColor(Color.argb(waveBannerT * 2, 160, 80, 255));
-                for (int k = 1; k <= 5; k++) {
-                    c.drawCircle(w/2f, h*0.35f, (90 - waveBannerT) * k * 0.7f, p);
-                }
-                p.setStyle(Paint.Style.FILL);
-                p.setTextAlign(Paint.Align.CENTER); p.setTextSize(46);
-                p.setColor(Color.argb(Math.min(255, waveBannerT * 4), 255, 230, 100));
-                c.drawText(waveTitle, w/2f, h*0.35f, p);
-            }
-
-            CI4Core.drawHud(c, p, w, h, level);
             if(state==1) CI4System.draw(c,p,px,py,w,h,curLvl,MainActivity.this);
             if (shieldT > 0) {
-                p.setShader(new RadialGradient(x, y, 90, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
-                c.drawCircle(x, y, 90, p); p.setShader(null);
+                p.setShader(new RadialGradient(x, y, 88, Color.TRANSPARENT, Color.argb(160, 0, 230, 255), Shader.TileMode.CLAMP));
+                c.drawCircle(x, y, 88, p); p.setShader(null);
             }
         }
         void drawChicken3D(Canvas c, float x, float y, float sc, int bType) {
@@ -384,45 +275,6 @@ public class MainActivity extends Activity {
             float dx = px - lastPx;
             bankAngle = bankAngle * 0.65f + Math.max(-25f, Math.min(25f, dx * 1.3f)) * 0.35f;
             lastPx = px;
-            
-            p.setColor(Color.DKGRAY); c.drawRect(w/2f - 120, 25, w/2f + 120, 42, p);
-            p.setColor(overheated ? Color.RED : (weaponHeat > 70 ? Color.rgb(255,140,0) : Color.CYAN));
-            c.drawRect(w/2f - 118, 27, w/2f - 118 + (236 * (weaponHeat / 100f)), 40, p);
-
-            
-            // تحديث ورسم بقع البيض المكسور
-            for (int i = splats.size() - 1; i >= 0; i--) {
-                float[] sp2 = splats.get(i); sp2[2] -= 1f;
-                if (sp2[2] <= 0) { splats.remove(i); continue; }
-                p.setColor(Color.argb((int)Math.min(200, sp2[2]*2), 255, 220, 0));
-                c.drawOval(sp2[0]-22, h-45, sp2[0]+22, h-25, p);
-            }
-            // تحديث ورسم الأوراك المشوية 🍗
-            for (int i = drumsticks.size() - 1; i >= 0; i--) {
-                float[] d = drumsticks.get(i); d[1] += 5f;
-                p.setColor(Color.rgb(180, 90, 20)); c.drawCircle(d[0], d[1], 14, p);
-                p.setColor(Color.WHITE); c.drawRect(d[0]-3, d[1]+10, d[0]+3, d[1]+24, p);
-                if (Math.hypot(d[0] - px, d[1] - py) < 65) {
-                    score += 250; CI4Core.foodMeter += 5; if (CI4Core.foodMeter >= 50) { CI4Core.foodMeter = 0; nukes++; } if (r.nextInt(8)==0) CI4Core.goldenKeys++; CI4Core.save(MainActivity.this); drumsticks.remove(i);
-                    if (sPow != 0) sp.play(sPow, 0.8f, 0.8f, 1, 0, 1.2f);
-                } else if (d[1] > h) drumsticks.remove(i);
-            }
-
-            
-            if (waveBannerT > 0) {
-                waveBannerT--;
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4);
-                p.setColor(Color.argb(waveBannerT * 2, 160, 80, 255));
-                for (int k = 1; k <= 5; k++) {
-                    c.drawCircle(w/2f, h*0.35f, (90 - waveBannerT) * k * 0.7f, p);
-                }
-                p.setStyle(Paint.Style.FILL);
-                p.setTextAlign(Paint.Align.CENTER); p.setTextSize(46);
-                p.setColor(Color.argb(Math.min(255, waveBannerT * 4), 255, 230, 100));
-                c.drawText(waveTitle, w/2f, h*0.35f, p);
-            }
-
-            CI4Core.drawHud(c, p, w, h, level);
             if(state==1) CI4System.draw(c,p,px,py,w,h,curLvl,MainActivity.this);
             if (shieldT > 0) shieldT--;
             p.setTextAlign(Paint.Align.LEFT);
