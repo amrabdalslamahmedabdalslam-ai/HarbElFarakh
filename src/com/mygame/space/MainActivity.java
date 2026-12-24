@@ -28,6 +28,17 @@ public class MainActivity extends Activity {
         } catch (Exception e) {}
     }
 
+    
+    String getRank(int sc) {
+        if (sc >= 100000) return "أسطورة الأومليت 👑";
+        if (sc >= 50000) return "مدمر المجرات 🔥";
+        if (sc >= 25000) return "أدميرال الفضاء ⭐";
+        if (sc >= 10000) return "صياد الفراخ المحترف 🍗";
+        if (sc >= 3000) return "قائد سرب 🚀";
+        if (sc >= 1000) return "طيار مقاتل ✈️";
+        return "مجند جديد 🐣";
+    }
+
     class GameView extends View {
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
         float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 10.5f, bossX = 400, bossDir = 10f, shake = 0, heat = 0;
@@ -149,59 +160,69 @@ public class MainActivity extends Activity {
                 } else if (over || win) { state = 0; return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
-            if (state == 1) { px = Math.max(60, Math.min(w - 60, tx)); py = Math.max(350, Math.min(h - 100, ty - 70)); }
+            if (state == 1) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) { touchX = tx; touchY = ty; }
+                else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                    px = Math.max(60, Math.min(w - 60, px + (tx - touchX) * 1.15f));
+                    py = Math.max(250, Math.min(h - 80, py + (ty - touchY) * 1.15f));
+                    touchX = tx; touchY = ty;
+                }
+            }
             return true;
         }
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
             c.save(); c.translate(x, y); c.rotate(tilt);
-            float span = 68 + type * 3;
-            int mainCol = (type == 0) ? Color.rgb(210, 35, 45) : pCol[type];
-            // ظل سفلي للعمق
+            float span = 66 + type * 2.5f;
+            int mainCol = (type == 0) ? Color.rgb(215, 35, 45) : pCol[type];
             p.setColor(Color.argb(95, 0, 0, 0));
             c.drawOval(-span*0.85f, 15, span*0.85f, 62, p);
-            // الأجنحة الخلفية المنحنية (ستايل CI4)
+
             p.setShader(new LinearGradient(-span, 0, span, 0, mainCol, Color.WHITE, Shader.TileMode.MIRROR));
             path.reset();
-            path.moveTo(0, -18);
-            path.quadTo(-span*0.7f, -5, -span, 42);
-            path.lineTo(-span+18, 52);
-            path.lineTo(-22, 26);
-            path.lineTo(22, 26);
-            path.lineTo(span-18, 52);
-            path.lineTo(span, 42);
-            path.quadTo(span*0.7f, -5, 0, -18);
-            path.close();
+            if (type < 3) {
+                path.moveTo(0, -18); path.quadTo(-span*0.7f, -5, -span, 42);
+                path.lineTo(-span+18, 52); path.lineTo(-22, 26); path.lineTo(22, 26);
+                path.lineTo(span-18, 52); path.lineTo(span, 42); path.quadTo(span*0.7f, -5, 0, -18);
+            } else if (type < 7) {
+                path.moveTo(0, -28); path.lineTo(-span, 20); path.lineTo(-span+10, 50);
+                path.lineTo(-span*0.5f, 35); path.lineTo(-20, 45); path.lineTo(20, 45);
+                path.lineTo(span*0.5f, 35); path.lineTo(span-10, 50); path.lineTo(span, 20);
+            } else {
+                path.moveTo(0, -45); path.lineTo(-span*0.6f, -15); path.lineTo(-span, 15);
+                path.lineTo(-span*0.8f, 52); path.lineTo(-18, 30); path.lineTo(18, 30);
+                path.lineTo(span*0.8f, 52); path.lineTo(span, 15); path.lineTo(span*0.6f, -15);
+            }
+            path.close(); c.drawPath(path, p); p.setShader(null);
+
+            p.setColor(Color.rgb(185, 200, 220));
+            c.drawRoundRect(-span+4, 12, -span+14, 48, 4, 4, p);
+            c.drawRoundRect(span-14, 12, span-4, 48, 4, 4, p);
+            if (type >= 3) {
+                c.drawRoundRect(-span*0.55f-5, 2, -span*0.55f+5, 38, 3, 3, p);
+                c.drawRoundRect(span*0.55f-5, 2, span*0.55f+5, 38, 3, 3, p);
+            }
+
+            p.setShader(new LinearGradient(-22, 0, 22, 0, Color.rgb(150,165,185), Color.WHITE, Shader.TileMode.MIRROR));
+            path.reset(); path.moveTo(0, -86 - type); path.quadTo(-24, -20, -20, 48);
+            path.lineTo(20, 48); path.quadTo(24, -20, 0, -86 - type); path.close();
             c.drawPath(path, p); p.setShader(null);
-            // مدافع الليزر المزدوجة على الأطراف
-            p.setColor(Color.rgb(180, 195, 215));
-            c.drawRoundRect(-span+4, 14, -span+14, 48, 4, 4, p);
-            c.drawRoundRect(span-14, 14, span-4, 48, 4, 4, p);
+
             p.setColor(mainCol);
-            c.drawRect(-span+6, 10, -span+12, 20, p);
-            c.drawRect(span-12, 10, span-6, 20, p);
-            // البدن المركزي الأبيض المعدني
-            p.setShader(new LinearGradient(-22, 0, 22, 0, Color.rgb(160,175,195), Color.WHITE, Shader.TileMode.MIRROR));
-            path.reset();
-            path.moveTo(0, -85);
-            path.quadTo(-24, -20, -20, 48);
-            path.lineTo(20, 48);
-            path.quadTo(24, -20, 0, -85);
-            path.close();
-            c.drawPath(path, p); p.setShader(null);
-            // خطوط حمراء رياضية على البدن
-            p.setColor(mainCol);
-            c.drawRect(-14, 10, -8, 44, p);
-            c.drawRect(8, 10, 14, 44, p);
-            // قمرة القيادة الزجاجية الزرقاء 3D
-            p.setShader(new RadialGradient(-3, -28, 22, Color.WHITE, Color.rgb(0, 140, 255), Shader.TileMode.CLAMP));
+            c.drawRect(-14, 10, -8, 44, p); c.drawRect(8, 10, 14, 44, p);
+            p.setShader(new RadialGradient(-3, -28, 22, Color.WHITE, type >= 7 ? Color.rgb(255, 180, 0) : Color.rgb(0, 140, 255), Shader.TileMode.CLAMP));
             c.drawOval(-10, -42, 10, -4, p); p.setShader(null);
-            // لهب المحرك المزدوج المتوهج
+
             p.setColor(Color.argb(150, 0, 200, 255));
             c.drawCircle(-11, 54, 11, p); c.drawCircle(11, 54, 11, p);
             p.setColor(f%4<2 ? Color.WHITE : Color.rgb(255, 190, 0));
-            c.drawOval(-15, 48, -6, 76+r.nextInt(18), p);
-            c.drawOval(6, 48, 15, 76+r.nextInt(18), p);
+            c.drawOval(-15, 48, -6, 76+r.nextInt(18), p); c.drawOval(6, 48, 15, 76+r.nextInt(18), p);
+            if (type >= 7) c.drawOval(-5, 50, 5, 84+r.nextInt(20), p);
             c.restore();
+            
+            p.setColor(Color.DKGRAY); c.drawRect(w/2f - 120, 25, w/2f + 120, 42, p);
+            p.setColor(overheated ? Color.RED : (weaponHeat > 70 ? Color.rgb(255,140,0) : Color.CYAN));
+            c.drawRect(w/2f - 118, 27, w/2f - 118 + (236 * (weaponHeat / 100f)), 40, p);
+
             if (shieldT > 0) {
                 p.setShader(new RadialGradient(x, y, 90, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
                 c.drawCircle(x, y, 90, p); p.setShader(null);
@@ -311,6 +332,11 @@ public class MainActivity extends Activity {
             float dx = px - lastPx;
             bankAngle = bankAngle * 0.65f + Math.max(-25f, Math.min(25f, dx * 1.3f)) * 0.35f;
             lastPx = px;
+            
+            p.setColor(Color.DKGRAY); c.drawRect(w/2f - 120, 25, w/2f + 120, 42, p);
+            p.setColor(overheated ? Color.RED : (weaponHeat > 70 ? Color.rgb(255,140,0) : Color.CYAN));
+            c.drawRect(w/2f - 118, 27, w/2f - 118 + (236 * (weaponHeat / 100f)), 40, p);
+
             if (shieldT > 0) shieldT--;
             p.setTextAlign(Paint.Align.LEFT);
             int fireDelay = Math.max(3, 8 - (selPlane / 2) - (upg[selPlane] / 4));
