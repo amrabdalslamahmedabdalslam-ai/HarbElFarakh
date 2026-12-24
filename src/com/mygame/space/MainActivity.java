@@ -260,6 +260,20 @@ public class MainActivity extends Activity {
                 } else if (d[1] > h) drumsticks.remove(i);
             }
 
+            
+            if (waveBannerT > 0) {
+                waveBannerT--;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4);
+                p.setColor(Color.argb(waveBannerT * 2, 160, 80, 255));
+                for (int k = 1; k <= 5; k++) {
+                    c.drawCircle(w/2f, h*0.35f, (90 - waveBannerT) * k * 0.7f, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                p.setTextAlign(Paint.Align.CENTER); p.setTextSize(46);
+                p.setColor(Color.argb(Math.min(255, waveBannerT * 4), 255, 230, 100));
+                c.drawText(waveTitle, w/2f, h*0.35f, p);
+            }
+
             if (shieldT > 0) {
                 p.setShader(new RadialGradient(x, y, 90, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
                 c.drawCircle(x, y, 90, p); p.setShader(null);
@@ -391,6 +405,20 @@ public class MainActivity extends Activity {
                     score += 250; drumsticks.remove(i);
                     if (sPow != 0) sp.play(sPow, 0.8f, 0.8f, 1, 0, 1.2f);
                 } else if (d[1] > h) drumsticks.remove(i);
+            }
+
+            
+            if (waveBannerT > 0) {
+                waveBannerT--;
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4);
+                p.setColor(Color.argb(waveBannerT * 2, 160, 80, 255));
+                for (int k = 1; k <= 5; k++) {
+                    c.drawCircle(w/2f, h*0.35f, (90 - waveBannerT) * k * 0.7f, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                p.setTextAlign(Paint.Align.CENTER); p.setTextSize(46);
+                p.setColor(Color.argb(Math.min(255, waveBannerT * 4), 255, 230, 100));
+                c.drawText(waveTitle, w/2f, h*0.35f, p);
             }
 
             if (shieldT > 0) shieldT--;
