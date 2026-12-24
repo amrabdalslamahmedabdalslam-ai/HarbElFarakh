@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
         getWindow().setFlags(1024, 1024); setContentView(new GameView(this));
     }
     class GameView extends View {
+        int vortexT = 0, spawnFlashT = 0, wingmenT = 0; java.util.List<float[]> barriers = new java.util.ArrayList<>(); java.util.List<float[]> feathers = new java.util.ArrayList<>();
+        int eggSplatT = 0; float splatX = 0, splatY = 0; String toastMsg = ""; int toastT = 0;
         android.graphics.Camera cam3d = new android.graphics.Camera();
         android.graphics.Matrix mat3d = new android.graphics.Matrix();
         android.media.SoundPool sp = new android.media.SoundPool.Builder().setMaxStreams(6).build();
@@ -116,16 +118,25 @@ public class MainActivity extends Activity {
             curLvl = lvl; subWave = 1; waveMsgT = 80; lives = pLives[selPlane]; weapon = 1; hitsTaken = 0; shieldT = 90; laserT = 0; heat = 0; overheated = false;
             px = w / 2f; py = h - 180; lastPx = px; bankAngle = 0;
             over = false; win = false; boss = false; chk.clear(); bul.clear(); eggs.clear(); gift.clear(); rocks.clear();
-            waveType = lvl % 4;
-            int rows = Math.min(5, 2 + (lvl / 15)), hpPerChicken = 12 + (lvl * 4);
-            for(int row=0; row<rows; row++)
-                for(int col=0; col<5; col++) {
-                    float bx = 90 + col*((w-140)/5f), by = 160 + row*85;
-                    chk.add(new float[]{bx, by, hpPerChicken, bx, by, (row*5+col)*0.4f});
-                }
-            state = 1;
+            spawnSubWave(w, h); state = 1;
+    }
+    void spawnSubWave(int w, int h) {
+        vortexT = 40; spawnFlashT = 50; waveMsgT = 85; barriers.clear();
+        waveType = (curLvl + subWave) % 4;
+        int rows = Math.min(5, 3 + (subWave / 3)), cols = (subWave % 2 == 0) ? 6 : 5;
+        int hp = 18 + (curLvl * 5) + (subWave * 3);
+        for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) {
+            float bx = 85 + c * ((w - 130f) / cols), by = 150 + r * 80;
+            chk.add(new float[]{bx, -120 - r * 70, hp, bx, by, (r * cols + c) * 0.45f});
         }
-        public boolean onTouchEvent(MotionEvent e) {
+        if (subWave % 3 == 0 && subWave < 10) {
+            for (int ri = 0; ri < 3; ri++) {
+                float d = (ri % 2 == 0) ? 4.8f : -4.8f;
+                for (int k = 0; k < 4; k++) barriers.add(new float[]{k * 260f + 80f, 185f + ri * 80f, d, 8f + curLvl * 0.5f});
+            }
+        }
+    }
+    public boolean onTouchEvent(MotionEvent e) {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
@@ -203,7 +214,7 @@ public class MainActivity extends Activity {
         // لهب المحركات المزدوجة
         p.setColor(Color.argb(160, 0, 220, 255));
         c.drawCircle(-11, 56, 13, p); c.drawCircle(11, 56, 13, p);
-        p.setColor(f%4<2 ? Color.WHITE : Color.rgb(0, 230, 255));
+        p.setColor(f%4<2 ? Color.WHITE : Color.rgb(190, 60, 255));
         c.drawOval(-15, 50, -7, 82+r.nextInt(22), p); c.drawOval(7, 50, 15, 82+r.nextInt(22), p);
         c.restore();
         if (shieldT > 0) {
@@ -211,33 +222,41 @@ public class MainActivity extends Activity {
             c.drawCircle(x, y, 92, p); p.setShader(null);
         }
     }
-    void drawChicken3D(Canvas c, float x, float y, float sc, int bType) {
-            float fl = (float)Math.sin(f * 0.45f) * 10 * sc;
-            p.setColor(Color.rgb(255, 170, 0));
-            c.drawRect(x-13*sc, y+24*sc, x-7*sc, y+40*sc, p); c.drawRect(x+7*sc, y+24*sc, x+13*sc, y+40*sc, p);
-            int wingCol = bType==1 ? Color.MAGENTA : (bType==2 ? Color.CYAN : Color.rgb(255, 100, 50));
-            p.setColor(wingCol);
-            c.drawOval(x-50*sc, y-14*sc+fl, x-18*sc, y+16*sc+fl, p); c.drawOval(x+18*sc, y-14*sc+fl, x+50*sc, y+16*sc+fl, p);
-            // تظليل كروي 3D لجسم الفرخة
-            int bodyLight = bType==2 ? Color.rgb(210,245,255) : Color.WHITE;
-            int bodyDark = bType==2 ? Color.rgb(70,150,210) : Color.rgb(175,185,200);
-            p.setShader(new RadialGradient(x-10*sc, y-12*sc, 38*sc, bodyLight, bodyDark, Shader.TileMode.CLAMP));
-            c.drawOval(x-32*sc, y-29*sc, x+32*sc, y+33*sc, p); p.setShader(null);
-            // العرف الأحمر المجسم
-            p.setColor(Color.rgb(230, 20, 20));
-            c.drawCircle(x, y-35*sc, 9*sc, p); c.drawCircle(x-10*sc, y-31*sc, 7*sc, p); c.drawCircle(x+10*sc, y-31*sc, 7*sc, p);
-            p.setColor(Color.WHITE); c.drawCircle(x-11*sc, y-11*sc, 7*sc, p); c.drawCircle(x+11*sc, y-11*sc, 7*sc, p);
-            p.setColor(Color.BLACK); c.drawCircle(x-10*sc, y-11*sc, 3.5f*sc, p); c.drawCircle(x+10*sc, y-11*sc, 3.5f*sc, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f*sc); p.setColor(Color.argb(145, 150, 230, 255));
-            c.drawCircle(x, y-12*sc, 32*sc, p); p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.WHITE); c.drawCircle(x-12*sc, y-11*sc, 1.8f*sc, p); c.drawCircle(x+10*sc, y-11*sc, 1.8f*sc, p);
-            p.setColor(Color.rgb(255, 175, 0)); c.drawOval(x-11*sc, y-3*sc, x+11*sc, y+10*sc, p);
-            if (bType == 2 && bossShield) {
-                p.setShader(new RadialGradient(x, y, 46*sc, Color.TRANSPARENT, Color.argb(180, 0, 120, 255), Shader.TileMode.CLAMP));
-                c.drawCircle(x, y, 46*sc, p); p.setShader(null);
-            }
+    void drawChicken3D(Canvas c, float x, float y, float sc, int type) {
+        c.save(); c.translate(x, y); c.scale(sc, sc);
+        float flap = (float) Math.sin(f * 0.35f + x * 0.05f) * 18f;
+        // ظل تحت الفرخة
+        p.setColor(Color.argb(80, 0, 0, 0)); c.drawOval(-42, 32, 42, 52, p);
+        // الأجنحة المرفرفة
+        p.setShader(new LinearGradient(-65, 0, 65, 0, Color.rgb(200, 205, 215), Color.WHITE, Shader.TileMode.MIRROR));
+        c.save(); c.rotate(flap, -28, 0); c.drawOval(-68, -14, -22, 18, p); c.restore();
+        c.save(); c.rotate(-flap, 28, 0); c.drawOval(22, -14, 68, 18, p); c.restore();
+        p.setShader(null);
+        // الجسم الأبيض الممتلئ 3D
+        int bodyCol = (type == 1) ? Color.rgb(255, 190, 60) : (type == 2 ? Color.rgb(120, 210, 255) : Color.WHITE);
+        p.setShader(new RadialGradient(-12, -12, 52, bodyCol, Color.rgb(145, 155, 175), Shader.TileMode.CLAMP));
+        c.drawOval(-36, -34, 36, 40, p); p.setShader(null);
+        // أرجل صفراء
+        p.setColor(Color.rgb(255, 180, 0));
+        c.drawRect(-16, 36, -10, 48, p); c.drawRect(10, 36, 16, 48, p);
+        // العرف الأحمر الثلاثي CI4
+        p.setColor(Color.rgb(230, 20, 30));
+        c.drawCircle(-10, -38, 8, p); c.drawCircle(0, -43, 10, p); c.drawCircle(10, -38, 8, p);
+        // خوذة فضائية للمستويات/الزعماء
+        if (type > 0 || sc > 1.5f) {
+            p.setColor(Color.argb(140, 0, 220, 255));
+            c.drawArc(-34, -44, 34, 10, 180, 180, true, p);
         }
-        void drawRoast3D(Canvas c, float x, float y, float rot) {
+        // العيون الجاحظة
+        p.setColor(Color.WHITE); c.drawCircle(-12, -16, 9, p); c.drawCircle(12, -16, 9, p);
+        p.setColor(Color.BLACK); c.drawCircle(-11, -15, 4.5f, p); c.drawCircle(11, -15, 4.5f, p);
+        // المنقار الأصفر المدبب
+        p.setColor(Color.rgb(255, 205, 0));
+        path.reset(); path.moveTo(-10, -6); path.lineTo(10, -6); path.lineTo(0, 10); path.close();
+        c.drawPath(path, p);
+        c.restore();
+    }
+    void drawRoast3D(Canvas c, float x, float y, float rot) {
             c.save(); c.translate(x, y); c.rotate(rot);
             p.setColor(Color.WHITE); c.drawRect(-4, -24, 4, 5, p); c.drawCircle(-5, -24, 5, p); c.drawCircle(5, -24, 5, p);
             p.setShader(new RadialGradient(-5, -2, 22, Color.rgb(255, 165, 70), Color.rgb(130, 55, 10), Shader.TileMode.CLAMP));
@@ -363,20 +382,21 @@ public class MainActivity extends Activity {
                         if(Math.abs(b[0]-ch[0])<48 && Math.abs(b[1]-ch[1])<48) {
                             if (b[2] != 2) bi.remove();
                             ch[2] -= getPwr(selPlane) * (b[2]==1 ? 1.25f : 1f); boom(b[0], b[1], Color.YELLOW, 4);
-                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); kills++; shake=10; if(!muted && sCluck!=0) sp.play(sCluck, 0.8f, 0.8f, 1, 0, 1f); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
+                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); kills++; shake=10; if(!muted && sCluck!=0) sp.play(sCluck, 1.0f, 1.0f, 2, 0, 0.95f + r.nextFloat()*0.15f); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
                             break;
                         }
                     }
                     if(ch[1]>h-120) over=true;
                 }
-                if (chk.isEmpty() && !over) {
-                    if (subWave == 3) { boss=true; bossMax = 420 + (curLvl * 135); bossHp=bossMax; shellMax=180 + (curLvl * 120); shellHp=shellMax; bossX=w/2f; bossType=(curLvl/5)%3; laserT=0; }
-                    else { coins += 20 + curLvl*5; win = true; shake=20; beep(27, 100); int earned = hitsTaken == 0 ? 3 : (hitsTaken == 1 ? 2 : 1); if (earned > starsEarned[curLvl]) starsEarned[curLvl] = earned; save(); }
-                }
-            } else {
+                if (chk.isEmpty() && barriers.isEmpty() && !over) {
+                if (subWave < 9) { subWave++; coins += 10; spawnSubWave(w, h); }
+                else if (subWave == 9) { subWave = 10; boss = true; vortexT = 50; bossMax = 550 + curLvl*160; bossHp = bossMax; shellMax = 240 + curLvl*140; shellHp = shellMax; bossX = w/2f; bossType = (curLvl+subWave)%3; laserT = 0; }
+                else { coins += 35 + curLvl*8; win = true; shake = 25; beep(27, 100); int earned = hitsTaken==0?3:(hitsTaken==1?2:1); if(earned>starsEarned[curLvl]) starsEarned[curLvl]=earned; save(); }
+            }
+        } else {
                 bossX+=bossDir; if(bossX>w-140 || bossX<140) bossDir=-bossDir;
                 bossShield = (bossType == 2 && (f % 160) < 55);
-                if (bossType == 1) { laserT++; if (laserT % 130 > 85) { p.setColor(Color.argb(180, 255, 0, 80)); c.drawRect(bossX-25, 280, bossX+25, h, p); if (Math.abs(px - bossX) < 55 && shieldT <= 0 && f % 10 == 0) { lives--; hitsTaken++; shake=25; if(lives<=0) over=true; } } }
+                if (bossType == 1) { laserT++; if (laserT % 130 > 85) { p.setColor(Color.argb(180, 255, 0, 80)); c.drawRect(bossX-25, 280, bossX+25, h, p); if (Math.abs(px - bossX) < 55 && shieldT <= 0 && f % 10 == 0) { lives--; hitsTaken++; shake=25; eggSplatT=45; splatX=px; splatY=py; if(lives<=0) over=true; } } }
                 if(f%15==0) { eggs.add(new float[]{bossX-55, 290, bossType==0?1:0, 12f}); eggs.add(new float[]{bossX+55, 290, 0, 12f}); }
                 drawChicken3D(c, bossX, 220, 2.8f, bossType);
                 if (shellHp > 0) { p.setShader(new RadialGradient(bossX-30, 180, 150, Color.argb(210, 255, 255, 255), Color.argb(150, 180, 170, 150), Shader.TileMode.CLAMP)); c.drawOval(bossX-125, 95, bossX+125, 345, p); p.setShader(null); }
@@ -407,7 +427,7 @@ public class MainActivity extends Activity {
                 if (g[2] == 0) drawRoast3D(c, g[0], g[1], g[5]);
                 else { int[] gCols = {Color.RED, Color.GREEN, Color.YELLOW}; p.setColor(g[2]==1 ? gCols[(f/8)%3] : (g[2]==2 ? Color.BLUE : Color.MAGENTA)); c.drawRect(g[0]-20, g[1]-20, g[0]+20, g[1]+20, p); }
                 if(Math.abs(g[0]-px)<65 && Math.abs(g[1]-py)<65) {
-                    if (g[2]==0) { meatCount++; coins+=15; if(meatCount>=15){ meatCount=0; nukes++; beep(27, 100); } }
+                    if (g[2]==0) { meatCount++; if(meatCount%5==0) wingmenT=650; toastMsg="ورك فرخة مشوي! +1"; toastT=50; coins+=15; if(meatCount>=15){ meatCount=0; nukes++; beep(27, 100); } }
                     else if(g[2]==1) { weapon=Math.min(8, weapon+1); laserType=(laserType+1)%3; }
                     else if(g[2]==2) shieldT=240; else nukes++;
                     beep(27, 60); boom(px, py, Color.CYAN, 12); it.remove();
