@@ -156,40 +156,57 @@ public class MainActivity extends Activity {
             return true;
         }
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
-            c.save(); c.translate(x, y); c.rotate(tilt);
-            float span = 65 + type * 3;
-            // ظل سفلي ثلاثي الأبعاد لإعطاء عمق مجسم
-            p.setColor(Color.argb(90, 0, 0, 0));
-            c.drawOval(-span*0.8f, 10, span*0.8f, 58, p);
-            // الأجنحة السفلية بتدرج إضاءة 3D معدني
-            p.setShader(new LinearGradient(-span, 0, span, 0, Color.rgb(90,105,125), Color.rgb(220,235,250), Shader.TileMode.MIRROR));
-            path.reset(); path.moveTo(0, -12); path.lineTo(-span, 36); path.lineTo(-span+14, 50); path.lineTo(0, 24); path.lineTo(span-14, 50); path.lineTo(span, 36); path.close();
-            c.drawPath(path, p); p.setShader(null);
-            // مدافع الليزر الجانبية 3D
-            p.setColor(pCol[type]);
-            c.drawRoundRect(-span+3, 12, -span+15, 44, 4, 4, p); c.drawRoundRect(span-15, 12, span-3, 44, 4, 4, p);
-            // الأجنحة الأمامية المجسمة
-            path.reset(); path.moveTo(0, -38); path.lineTo(-span*0.65f, 18); path.lineTo(0, 8); path.lineTo(span*0.65f, 18); path.close();
-            c.drawPath(path, p);
-            // البدن المركزي الصاروخي بتدرج إضاءة أسطواني 3D
-            p.setShader(new LinearGradient(-18, 0, 18, 0, Color.rgb(130,140,155), Color.WHITE, Shader.TileMode.MIRROR));
-            path.reset(); path.moveTo(0, -80); path.lineTo(-18, 50); path.lineTo(18, 50); path.close();
-            c.drawPath(path, p); p.setShader(null);
-            // قمرة القيادة الزجاجية 3D مع لمعة ضوء
-            p.setShader(new RadialGradient(-3, -24, 18, Color.WHITE, Color.rgb(0, 150, 255), Shader.TileMode.CLAMP));
-            c.drawOval(-9, -36, 9, 4, p); p.setShader(null);
-            // لهب المحرك المتوهج 3D
-            p.setColor(Color.argb(140, 0, 220, 255));
-            c.drawCircle(-9, 56, 12, p); c.drawCircle(9, 56, 12, p);
-            p.setColor(f%4<2 ? Color.WHITE : Color.rgb(255, 180, 0));
-            c.drawOval(-13, 50, -4, 78+r.nextInt(20), p); c.drawOval(4, 50, 13, 78+r.nextInt(20), p);
-            c.restore();
-            if (shieldT > 0) {
-                p.setShader(new RadialGradient(x, y, 88, Color.TRANSPARENT, Color.argb(160, 0, 230, 255), Shader.TileMode.CLAMP));
-                c.drawCircle(x, y, 88, p); p.setShader(null);
-            }
+        c.save(); c.translate(x, y); c.rotate(tilt);
+        float span = 68 + type * 3.5f;
+        int mainCol = (type == 0) ? Color.rgb(225, 25, 35) : pCol[type];
+        p.setColor(Color.argb(95, 0, 0, 0)); c.drawOval(-span*0.85f, 14, span*0.85f, 62, p);
+
+        // أجنحة الذيل الخلفية CI4
+        p.setColor(mainCol);
+        path.reset(); path.moveTo(0, 15); path.lineTo(-span*0.65f, 56); path.lineTo(-span*0.55f, 66);
+        path.lineTo(0, 38); path.lineTo(span*0.55f, 66); path.lineTo(span*0.65f, 56); path.close();
+        c.drawPath(path, p);
+
+        // الأجنحة الرئيسية بتدرج معدني
+        p.setShader(new LinearGradient(-span, 0, span, 0, mainCol, Color.WHITE, Shader.TileMode.MIRROR));
+        path.reset(); path.moveTo(0, -18); path.lineTo(-span, 34); path.lineTo(-span+12, 52);
+        path.lineTo(0, 22); path.lineTo(span-12, 52); path.lineTo(span, 34); path.close();
+        c.drawPath(path, p); p.setShader(null);
+
+        // مدافع الليزر الجانبية (تزيد مع مستوى الطيارة)
+        p.setColor(Color.rgb(210, 225, 240));
+        c.drawRoundRect(-span+6, 8, -span+15, 46, 4, 4, p);
+        c.drawRoundRect(span-15, 8, span-6, 46, 4, 4, p);
+        if (type >= 3) {
+            c.drawRoundRect(-span*0.55f-4, -4, -span*0.55f+4, 34, 3, 3, p);
+            c.drawRoundRect(span*0.55f-4, -4, span*0.55f+4, 34, 3, 3, p);
         }
-        void drawChicken3D(Canvas c, float x, float y, float sc, int bType) {
+
+        // جسم المركبة الأيوني الأبيض
+        p.setShader(new LinearGradient(-20, 0, 20, 0, Color.rgb(150, 165, 185), Color.WHITE, Shader.TileMode.MIRROR));
+        path.reset(); path.moveTo(0, -86); path.lineTo(-20, 52); path.lineTo(20, 52); path.close();
+        c.drawPath(path, p); p.setShader(null);
+
+        // خطوط نيون CI4
+        p.setColor(Color.rgb(0, 190, 255));
+        c.drawRect(-12, -10, -8, 44, p); c.drawRect(8, -10, 12, 44, p);
+
+        // قمرة القيادة الزجاجية
+        p.setShader(new RadialGradient(-3, -28, 20, Color.WHITE, Color.rgb(0, 140, 255), Shader.TileMode.CLAMP));
+        c.drawOval(-10, -42, 10, 4, p); p.setShader(null);
+
+        // لهب المحركات المزدوجة
+        p.setColor(Color.argb(160, 0, 220, 255));
+        c.drawCircle(-11, 56, 13, p); c.drawCircle(11, 56, 13, p);
+        p.setColor(f%4<2 ? Color.WHITE : Color.rgb(0, 230, 255));
+        c.drawOval(-15, 50, -7, 82+r.nextInt(22), p); c.drawOval(7, 50, 15, 82+r.nextInt(22), p);
+        c.restore();
+        if (shieldT > 0) {
+            p.setShader(new RadialGradient(x, y, 92, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, 92, p); p.setShader(null);
+        }
+    }
+    void drawChicken3D(Canvas c, float x, float y, float sc, int bType) {
             float fl = (float)Math.sin(f * 0.45f) * 10 * sc;
             p.setColor(Color.rgb(255, 170, 0));
             c.drawRect(x-13*sc, y+24*sc, x-7*sc, y+40*sc, p); c.drawRect(x+7*sc, y+24*sc, x+13*sc, y+40*sc, p);
@@ -341,7 +358,7 @@ public class MainActivity extends Activity {
                         if(Math.abs(b[0]-ch[0])<48 && Math.abs(b[1]-ch[1])<48) {
                             if (b[2] != 2) bi.remove();
                             ch[2] -= getPwr(selPlane) * (b[2]==1 ? 1.25f : 1f); boom(b[0], b[1], Color.YELLOW, 4);
-                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); kills++; shake=10; beep(25, 35); if(!muted && sCluck!=0) sp.play(sCluck, 0.8f, 0.8f, 1, 0, 1f); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
+                            if(ch[2]<=0) { coins += 10 + (curLvl * 2); kills++; shake=10; if(!muted && sCluck!=0) sp.play(sCluck, 0.8f, 0.8f, 1, 0, 1f); boom(ch[0], ch[1], Color.WHITE, 12); gift.add(new float[]{ch[0], ch[1], r.nextInt(5)==0 ? r.nextInt(3)+1 : 0, (r.nextFloat()-0.5f)*18, -14f, 0}); it.remove(); }
                             break;
                         }
                     }
