@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
         getWindow().setFlags(1024, 1024); setContentView(new GameView(this));
     }
     class GameView extends View {
+        android.graphics.Camera cam3d = new android.graphics.Camera();
+        android.graphics.Matrix mat3d = new android.graphics.Matrix();
         android.media.SoundPool sp = new android.media.SoundPool.Builder().setMaxStreams(6).build();
         int sLaser, sCluck;
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
@@ -156,7 +158,10 @@ public class MainActivity extends Activity {
             return true;
         }
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
-        c.save(); c.translate(x, y); c.rotate(tilt);
+        c.save(); c.translate(x, y);
+        cam3d.save(); cam3d.rotateY(tilt * 1.4f); cam3d.rotateX(18f);
+        cam3d.getMatrix(mat3d); cam3d.restore();
+        c.concat(mat3d); c.rotate(tilt * 0.4f);
         float span = 68 + type * 3.5f;
         int mainCol = (type == 0) ? Color.rgb(225, 25, 35) : pCol[type];
         p.setColor(Color.argb(95, 0, 0, 0)); c.drawOval(-span*0.85f, 14, span*0.85f, 62, p);
