@@ -1,5 +1,9 @@
 name: Test Build
 on: [push]
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,13 +19,6 @@ jobs:
         with:
           name: test-apk
           path: app/build/outputs/apk/release/*.apk
-      - name: Release APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v7.9
-          name: HarbElFarakh v7.9
-          files: app/build/outputs/apk/release/*.apk
-          prerelease: false
       - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
