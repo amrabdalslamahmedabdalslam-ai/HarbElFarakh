@@ -39,6 +39,11 @@ public class MainActivity extends Activity {
         return "مجند جديد 🐣";
     }
 
+    
+    java.util.ArrayList<float[]> drumsticks = new java.util.ArrayList<>();
+    java.util.ArrayList<float[]> splats = new java.util.ArrayList<>();
+    int[] top5 = new int[5];
+
     class GameView extends View {
         Paint p = new Paint(1); Path path = new Path(); SharedPreferences prefs; ToneGenerator tg; Random r = new Random();
         float px = 400, py = 1200, lastPx = 400, bankAngle = 0, dir = 10.5f, bossX = 400, bossDir = 10f, shake = 0, heat = 0;
@@ -158,6 +163,7 @@ public class MainActivity extends Activity {
                         }
                     }
                 } else if (over || win) { state = 0; return true; }
+                if (tx > w - 220 && ty < 130 && state == 1) { wepType = (wepType + 1) % 3; beep(35, 60); return true; }
                 else if (tx < 160 && ty > h - 240) { triggerNuke(); return true; }
             }
             if (state == 1) {
@@ -170,6 +176,18 @@ public class MainActivity extends Activity {
             }
             return true;
         }
+        
+        void recordScore(int sc) {
+            for (int i = 0; i < 5; i++) {
+                if (sc > top5[i]) {
+                    for (int j = 4; j > i; j--) top5[j] = top5[j-1];
+                    top5[i] = sc;
+                    getSharedPreferences("game", 0).edit().putInt("t" + i, top5[i]).apply();
+                    break;
+                }
+            }
+        }
+
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
             c.save(); c.translate(x, y); c.rotate(tilt);
             float span = 66 + type * 2.5f;
@@ -222,6 +240,25 @@ public class MainActivity extends Activity {
             p.setColor(Color.DKGRAY); c.drawRect(w/2f - 120, 25, w/2f + 120, 42, p);
             p.setColor(overheated ? Color.RED : (weaponHeat > 70 ? Color.rgb(255,140,0) : Color.CYAN));
             c.drawRect(w/2f - 118, 27, w/2f - 118 + (236 * (weaponHeat / 100f)), 40, p);
+
+            
+            // تحديث ورسم بقع البيض المكسور
+            for (int i = splats.size() - 1; i >= 0; i--) {
+                float[] sp2 = splats.get(i); sp2[2] -= 1f;
+                if (sp2[2] <= 0) { splats.remove(i); continue; }
+                p.setColor(Color.argb((int)Math.min(200, sp2[2]*2), 255, 220, 0));
+                c.drawOval(sp2[0]-22, h-45, sp2[0]+22, h-25, p);
+            }
+            // تحديث ورسم الأوراك المشوية 🍗
+            for (int i = drumsticks.size() - 1; i >= 0; i--) {
+                float[] d = drumsticks.get(i); d[1] += 5f;
+                p.setColor(Color.rgb(180, 90, 20)); c.drawCircle(d[0], d[1], 14, p);
+                p.setColor(Color.WHITE); c.drawRect(d[0]-3, d[1]+10, d[0]+3, d[1]+24, p);
+                if (Math.hypot(d[0] - px, d[1] - py) < 65) {
+                    score += 250; drumsticks.remove(i);
+                    if (sPow != 0) sp.play(sPow, 0.8f, 0.8f, 1, 0, 1.2f);
+                } else if (d[1] > h) drumsticks.remove(i);
+            }
 
             if (shieldT > 0) {
                 p.setShader(new RadialGradient(x, y, 90, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
@@ -336,6 +373,25 @@ public class MainActivity extends Activity {
             p.setColor(Color.DKGRAY); c.drawRect(w/2f - 120, 25, w/2f + 120, 42, p);
             p.setColor(overheated ? Color.RED : (weaponHeat > 70 ? Color.rgb(255,140,0) : Color.CYAN));
             c.drawRect(w/2f - 118, 27, w/2f - 118 + (236 * (weaponHeat / 100f)), 40, p);
+
+            
+            // تحديث ورسم بقع البيض المكسور
+            for (int i = splats.size() - 1; i >= 0; i--) {
+                float[] sp2 = splats.get(i); sp2[2] -= 1f;
+                if (sp2[2] <= 0) { splats.remove(i); continue; }
+                p.setColor(Color.argb((int)Math.min(200, sp2[2]*2), 255, 220, 0));
+                c.drawOval(sp2[0]-22, h-45, sp2[0]+22, h-25, p);
+            }
+            // تحديث ورسم الأوراك المشوية 🍗
+            for (int i = drumsticks.size() - 1; i >= 0; i--) {
+                float[] d = drumsticks.get(i); d[1] += 5f;
+                p.setColor(Color.rgb(180, 90, 20)); c.drawCircle(d[0], d[1], 14, p);
+                p.setColor(Color.WHITE); c.drawRect(d[0]-3, d[1]+10, d[0]+3, d[1]+24, p);
+                if (Math.hypot(d[0] - px, d[1] - py) < 65) {
+                    score += 250; drumsticks.remove(i);
+                    if (sPow != 0) sp.play(sPow, 0.8f, 0.8f, 1, 0, 1.2f);
+                } else if (d[1] > h) drumsticks.remove(i);
+            }
 
             if (shieldT > 0) shieldT--;
             p.setTextAlign(Paint.Align.LEFT);
