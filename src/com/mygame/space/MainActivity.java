@@ -154,36 +154,57 @@ public class MainActivity extends Activity {
         }
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
             c.save(); c.translate(x, y); c.rotate(tilt);
-            float span = 65 + type * 3;
-            // ظل سفلي ثلاثي الأبعاد لإعطاء عمق مجسم
-            p.setColor(Color.argb(90, 0, 0, 0));
-            c.drawOval(-span*0.8f, 10, span*0.8f, 58, p);
-            // الأجنحة السفلية بتدرج إضاءة 3D معدني
-            p.setShader(new LinearGradient(-span, 0, span, 0, Color.rgb(90,105,125), Color.rgb(220,235,250), Shader.TileMode.MIRROR));
-            path.reset(); path.moveTo(0, -12); path.lineTo(-span, 36); path.lineTo(-span+14, 50); path.lineTo(0, 24); path.lineTo(span-14, 50); path.lineTo(span, 36); path.close();
+            float span = 68 + type * 3;
+            int mainCol = (type == 0) ? Color.rgb(210, 35, 45) : pCol[type];
+            // ظل سفلي للعمق
+            p.setColor(Color.argb(95, 0, 0, 0));
+            c.drawOval(-span*0.85f, 15, span*0.85f, 62, p);
+            // الأجنحة الخلفية المنحنية (ستايل CI4)
+            p.setShader(new LinearGradient(-span, 0, span, 0, mainCol, Color.WHITE, Shader.TileMode.MIRROR));
+            path.reset();
+            path.moveTo(0, -18);
+            path.quadTo(-span*0.7f, -5, -span, 42);
+            path.lineTo(-span+18, 52);
+            path.lineTo(-22, 26);
+            path.lineTo(22, 26);
+            path.lineTo(span-18, 52);
+            path.lineTo(span, 42);
+            path.quadTo(span*0.7f, -5, 0, -18);
+            path.close();
             c.drawPath(path, p); p.setShader(null);
-            // مدافع الليزر الجانبية 3D
-            p.setColor(pCol[type]);
-            c.drawRoundRect(-span+3, 12, -span+15, 44, 4, 4, p); c.drawRoundRect(span-15, 12, span-3, 44, 4, 4, p);
-            // الأجنحة الأمامية المجسمة
-            path.reset(); path.moveTo(0, -38); path.lineTo(-span*0.65f, 18); path.lineTo(0, 8); path.lineTo(span*0.65f, 18); path.close();
-            c.drawPath(path, p);
-            // البدن المركزي الصاروخي بتدرج إضاءة أسطواني 3D
-            p.setShader(new LinearGradient(-18, 0, 18, 0, Color.rgb(130,140,155), Color.WHITE, Shader.TileMode.MIRROR));
-            path.reset(); path.moveTo(0, -80); path.lineTo(-18, 50); path.lineTo(18, 50); path.close();
+            // مدافع الليزر المزدوجة على الأطراف
+            p.setColor(Color.rgb(180, 195, 215));
+            c.drawRoundRect(-span+4, 14, -span+14, 48, 4, 4, p);
+            c.drawRoundRect(span-14, 14, span-4, 48, 4, 4, p);
+            p.setColor(mainCol);
+            c.drawRect(-span+6, 10, -span+12, 20, p);
+            c.drawRect(span-12, 10, span-6, 20, p);
+            // البدن المركزي الأبيض المعدني
+            p.setShader(new LinearGradient(-22, 0, 22, 0, Color.rgb(160,175,195), Color.WHITE, Shader.TileMode.MIRROR));
+            path.reset();
+            path.moveTo(0, -85);
+            path.quadTo(-24, -20, -20, 48);
+            path.lineTo(20, 48);
+            path.quadTo(24, -20, 0, -85);
+            path.close();
             c.drawPath(path, p); p.setShader(null);
-            // قمرة القيادة الزجاجية 3D مع لمعة ضوء
-            p.setShader(new RadialGradient(-3, -24, 18, Color.WHITE, Color.rgb(0, 150, 255), Shader.TileMode.CLAMP));
-            c.drawOval(-9, -36, 9, 4, p); p.setShader(null);
-            // لهب المحرك المتوهج 3D
-            p.setColor(Color.argb(140, 0, 220, 255));
-            c.drawCircle(-9, 56, 12, p); c.drawCircle(9, 56, 12, p);
-            p.setColor(f%4<2 ? Color.WHITE : Color.rgb(255, 180, 0));
-            c.drawOval(-13, 50, -4, 78+r.nextInt(20), p); c.drawOval(4, 50, 13, 78+r.nextInt(20), p);
+            // خطوط حمراء رياضية على البدن
+            p.setColor(mainCol);
+            c.drawRect(-14, 10, -8, 44, p);
+            c.drawRect(8, 10, 14, 44, p);
+            // قمرة القيادة الزجاجية الزرقاء 3D
+            p.setShader(new RadialGradient(-3, -28, 22, Color.WHITE, Color.rgb(0, 140, 255), Shader.TileMode.CLAMP));
+            c.drawOval(-10, -42, 10, -4, p); p.setShader(null);
+            // لهب المحرك المزدوج المتوهج
+            p.setColor(Color.argb(150, 0, 200, 255));
+            c.drawCircle(-11, 54, 11, p); c.drawCircle(11, 54, 11, p);
+            p.setColor(f%4<2 ? Color.WHITE : Color.rgb(255, 190, 0));
+            c.drawOval(-15, 48, -6, 76+r.nextInt(18), p);
+            c.drawOval(6, 48, 15, 76+r.nextInt(18), p);
             c.restore();
             if (shieldT > 0) {
-                p.setShader(new RadialGradient(x, y, 88, Color.TRANSPARENT, Color.argb(160, 0, 230, 255), Shader.TileMode.CLAMP));
-                c.drawCircle(x, y, 88, p); p.setShader(null);
+                p.setShader(new RadialGradient(x, y, 90, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
+                c.drawCircle(x, y, 90, p); p.setShader(null);
             }
         }
         void drawChicken3D(Canvas c, float x, float y, float sc, int bType) {
