@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
         String[] names = {"1. كلاسيك 3D", "2. المقاتلة", "3. الدبور", "4. الصقر", "5. العنقاء", "6. الجبار", "7. الشبح", "8. النجم", "9. المدمر", "10. الأسطورة"};
         int[] pCol = {Color.rgb(220,40,40), Color.rgb(0,176,255), Color.rgb(0,230,118), Color.rgb(179,136,255), Color.rgb(255,215,0), Color.rgb(255,145,0), Color.rgb(255,61,0), Color.rgb(245,0,87), Color.rgb(213,0,249), Color.WHITE};
         int curLvl = 1, subWave = 1, waveMsgT = 0, lives = 3, weapon = 1, laserType = 0, f = 0, bossHp = 0, bossMax = 100, shellHp = 0, shellMax = 100, hitsTaken = 0, shieldT = 0, nukeFlash = 0, bossType = 0, laserT = 0, waveType = 0;
-        boolean over = false, win = false, boss = false, muted = false, bossShield = false, overheated = false;
+        boolean over = false, isTouching = false, win = false, boss = false, muted = false, bossShield = false, overheated = false;
         ArrayList<float[]> bul = new ArrayList<>(), chk = new ArrayList<>(), eggs = new ArrayList<>(), gift = new ArrayList<>(), stars3D = new ArrayList<>(), sparks = new ArrayList<>(), rocks = new ArrayList<>();
         Thread musicThread;
         public GameView(Context c) {
@@ -138,6 +138,8 @@ public class MainActivity extends Activity {
     }
     public boolean onTouchEvent(MotionEvent e) {
             float tx = e.getX(), ty = e.getY(); int w = getWidth(), h = getHeight();
+            if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) isTouching = true;
+            if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) isTouching = false;
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 if (tx > w - 130 && ty < 130) { muted = !muted; save(); return true; }
                 if (state == 0) {
@@ -169,6 +171,86 @@ public class MainActivity extends Activity {
             return true;
         }
         void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
+        c.save(); c.translate(x, y);
+        cam3d.save(); cam3d.rotateY(tilt * 1.4f); cam3d.rotateX(18f);
+        cam3d.getMatrix(mat3d); cam3d.restore();
+        c.concat(mat3d); c.rotate(tilt * 0.4f);
+        float span = 68 + type * 3.5f;
+        int mainCol = (type == 0) ? Color.rgb(225, 25, 35) : pCol[type];
+        p.setColor(Color.argb(95, 0, 0, 0)); c.drawOval(-span*0.85f, 14, span*0.85f, 62, p);
+
+        // أجنحة الذيل الخلفية CI4
+        p.setColor(mainCol);
+        path.reset(); path.moveTo(0, 15); path.lineTo(-span*0.65f, 56); path.lineTo(-span*0.55f, 66);
+        path.lineTo(0, 38); path.lineTo(span*0.55f, 66); path.lineTo(span*0.65f, 56); path.close();
+        c.drawPath(path, p);
+
+        // الأجنحة الرئيسية بتدرج معدني
+        p.setShader(new LinearGradient(-span, 0, span, 0, mainCol, Color.WHITE, Shader.TileMode.MIRROR));
+        path.reset(); path.moveTo(0, -18); path.lineTo(-span, 34); path.lineTo(-span+12, 52);
+        path.lineTo(0, 22); path.lineTo(span-12, 52); path.lineTo(span, 34); path.close();
+        c.drawPath(path, p); p.setShader(null);
+
+        // مدافع الليزر الجانبية (تزيد مع مستوى الطيارة)
+        p.setColor(Color.rgb(210, 225, 240));
+        c.drawRoundRect(-span+6, 8, -span+15, 46, 4, 4, p);
+        c.drawRoundRect(span-15, 8, span-6, 46, 4, 4, p);
+        if (type >= 3) {
+            c.drawRoundRect(-span*0.55f-4, -4, -span*0.55f+4, 34, 3, 3, p);
+            c.drawRoundRect(span*0.55f-4, -4, span*0.55f+4, 34, 3, 3, p);
+        }
+
+        // جسم المركبة الأيوني الأبيض
+        p.setShader(new LinearGradient(-20, 0, 20, 0, Color.rgb(150, 165, 185), Color.WHITE, Shader.TileMode.MIRROR));
+        path.reset(); path.moveTo(0, -86); path.lineTo(-20, 52); path.lineTo(20, 52); path.close();
+        c.drawPath(path, p); p.setShader(null);
+
+        // خطوط نيون CI4
+        p.setColor(Color.rgb(0, 190, 255));
+        c.drawRect(-12, -10, -8, 44, p); c.drawRect(8, -10, 12, 44, p);
+
+        // قمرة القيادة الزجاجية
+        p.setShader(new RadialGradient(-3, -28, 20, Color.WHITE, Color.rgb(0, 140, 255), Shader.TileMode.CLAMP));
+        c.drawOval(-10, -42, 10, 4, p); p.setShader(null);
+
+        // لهب المحركات المزدوجة
+        p.setColor(Color.argb(160, 0, 220, 255));
+        c.drawCircle(-11, 56, 13, p); c.drawCircle(11, 56, 13, p);
+        p.setColor(f%4<2 ? Color.WHITE : Color.rgb(190, 60, 255));
+        c.drawOval(-15, 50, -7, 82+r.nextInt(22), p); c.drawOval(7, 50, 15, 82+r.nextInt(22), p);
+        c.restore();
+        if (shieldT > 0) {
+            p.setShader(new RadialGradient(x, y, 92, Color.TRANSPARENT, Color.argb(165, 0, 230, 255), Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, 92, p); p.setShader(null);
+        }
+    }
+    void drawChicken3D(Canvas c, float x, float y, float sc, int type) {
+        c.save(); c.translate(x, y); c.scale(sc, sc);
+        float flap = (float) Math.sin(f * 0.35f + x * 0.05f) * 22f;
+        if (type == 2) {
+            p.setColor(Color.WHITE); p.setStrokeWidth(2.5f); c.drawLine(0, -35, 0, -78, p);
+            p.setShader(new RadialGradient(-8, -95, 28, Color.rgb(255, 80, 120), Color.rgb(160, 10, 40), Shader.TileMode.CLAMP));
+            c.drawOval(-24, -118, 24, -72, p); p.setShader(null);
+        }
+        p.setColor(Color.argb(85, 0, 0, 0)); c.drawOval(-40, 34, 40, 52, p);
+        p.setShader(new LinearGradient(-68, 0, 68, 0, Color.rgb(185, 195, 215), Color.WHITE, Shader.TileMode.MIRROR));
+        c.save(); c.rotate(flap, -26, 0); c.drawOval(-70, -14, -20, 18, p); c.restore();
+        c.save(); c.rotate(-flap, 26, 0); c.drawOval(20, -14, 70, 18, p); c.restore(); p.setShader(null);
+        int c1 = (type == 0) ? Color.rgb(40, 130, 255) : (type == 1 ? Color.rgb(255, 210, 0) : Color.WHITE);
+        int c2 = (type == 0) ? Color.rgb(10, 55, 150) : (type == 1 ? Color.rgb(40, 40, 40) : Color.rgb(140, 150, 170));
+        p.setShader(new RadialGradient(-10, -8, 48, c1, c2, Shader.TileMode.CLAMP));
+        c.drawOval(-35, -30, 35, 42, p); p.setShader(null);
+        if (type == 1) { p.setColor(Color.BLACK); c.drawRect(-22, -5, -8, 10, p); c.drawRect(8, -5, 22, 10, p); c.drawRect(-8, 10, 8, 24, p); }
+        p.setColor(Color.rgb(255, 180, 0)); c.drawRect(-15, 38, -9, 50, p); c.drawRect(9, 38, 15, 50, p);
+        p.setColor(Color.WHITE); c.drawOval(-20, -52, 20, -18, p);
+        p.setColor(Color.rgb(235, 20, 30)); c.drawCircle(-8, -54, 7, p); c.drawCircle(0, -58, 9, p); c.drawCircle(8, -54, 7, p);
+        if (type == 0) { p.setColor(Color.argb(170, 0, 230, 255)); c.drawRoundRect(-22, -46, 22, -30, 8, 8, p); }
+        p.setColor(Color.WHITE); c.drawCircle(-9, -36, 7.5f, p); c.drawCircle(9, -36, 7.5f, p);
+        p.setColor(Color.BLACK); c.drawCircle(-8, -35, 3.8f, p); c.drawCircle(8, -35, 3.8f, p);
+        p.setColor(Color.rgb(255, 200, 0)); path.reset(); path.moveTo(-9, -27); path.lineTo(9, -27); path.lineTo(0, -13); path.close(); c.drawPath(path, p);
+        c.restore();
+    }
+    void drawPlane3D(Canvas c, float x, float y, int type, float tilt) {
         c.save(); c.translate(x, y);
         cam3d.save(); cam3d.rotateY(tilt * 1.4f); cam3d.rotateX(18f);
         cam3d.getMatrix(mat3d); cam3d.restore();
@@ -337,10 +419,10 @@ public class MainActivity extends Activity {
             if (shieldT > 0) shieldT--;
             p.setTextAlign(Paint.Align.LEFT);
             int fireDelay = Math.max(3, 8 - (selPlane / 2) - (upg[selPlane] / 4));
-            if (!overheated) { heat += 0.35f; if (heat >= 100) { heat = 100; overheated = true; beep(27, 250); } }
+            if (!overheated && isTouching) { heat += 0.55f; if (heat >= 100) { heat = 100; overheated = true; beep(27, 250); } }
             else { heat = Math.max(0, heat - 1.8f); if (heat <= 20) overheated = false; }
-            if (!overheated && f % fireDelay == 0) {
-                beep(24, 15); int totalShots = Math.min(9, pShots[selPlane] + (weapon - 1) * 2);
+            if (isTouching && !overheated && f % fireDelay == 0) {
+                int totalShots = Math.min(9, pShots[selPlane] + (weapon - 1) * 2);
                 for (int s = 0; s < totalShots; s++) {
                     float spread = (s - (totalShots - 1) / 2f);
                     float vxShot = (laserType == 0) ? spread * 3.5f : 0f;
@@ -352,7 +434,7 @@ public class MainActivity extends Activity {
                 float[] b=it.next(); b[0]+=b[3]; b[1]-=66;
                 if (b[2]==1) { p.setColor(Color.rgb(0, 255, 100)); c.drawRoundRect(b[0]-6, b[1], b[0]+6, b[1]+46, 6, 6, p); }
                 else if (b[2]==2) { p.setColor(Color.YELLOW); c.drawRect(b[0]-4, b[1], b[0]+4, b[1]+65, p); }
-                else { p.setColor(Color.rgb(255, 60, 60)); c.drawRoundRect(b[0]-5, b[1], b[0]+5, b[1]+42, 5, 5, p); }
+                else { p.setColor(Color.argb(120, 255, 30, 30)); c.drawOval(b[0]-11, b[1]-6, b[0]+11, b[1]+52, p); p.setColor(Color.rgb(255, 50, 50)); c.drawRoundRect(b[0]-6, b[1], b[0]+6, b[1]+44, 6, 6, p); p.setColor(Color.WHITE); c.drawRoundRect(b[0]-2.5f, b[1]+5, b[0]+2.5f, b[1]+38, 3, 3, p); }
                 if(b[1]<0) it.remove();
             }
             if (waveType == 3 && f % 28 == 0 && !boss) rocks.add(new float[]{r.nextInt(Math.max(1,w-80))+40, -40, 14 + r.nextInt(8), 35 + r.nextInt(25)});
@@ -376,7 +458,7 @@ public class MainActivity extends Activity {
                 if (edge) { dir=-dir; for(float[] ch : chk) ch[4]+=28; }
                 if (f % Math.max(14, 42 - (curLvl / 2)) == 0 && !chk.isEmpty()) { float[] s=chk.get(r.nextInt(chk.size())); eggs.add(new float[]{s[0], s[1]+35, 0, 11f}); }
                 for(Iterator<float[]> it=chk.iterator(); it.hasNext();) {
-                    float[] ch=it.next(); drawChicken3D(c, ch[0], ch[1], 1.0f, 0);
+                    float[] ch=it.next(); drawChicken3D(c, ch[0], ch[1], 1.05f, (subWave + (int)(ch[5]*2)) % 4);
                     for(Iterator<float[]> bi=bul.iterator(); bi.hasNext();) {
                         float[] b=bi.next();
                         if(Math.abs(b[0]-ch[0])<48 && Math.abs(b[1]-ch[1])<48) {
@@ -388,9 +470,9 @@ public class MainActivity extends Activity {
                     }
                     if(ch[1]>h-120) over=true;
                 }
-                if (chk.isEmpty() && barriers.isEmpty() && !over) {
+                if (chk.isEmpty() && !boss && !over) {
                 if (subWave < 9) { subWave++; coins += 10; spawnSubWave(w, h); }
-                else if (subWave == 9) { subWave = 10; boss = true; vortexT = 50; bossMax = 550 + curLvl*160; bossHp = bossMax; shellMax = 240 + curLvl*140; shellHp = shellMax; bossX = w/2f; bossType = (curLvl+subWave)%3; laserT = 0; }
+                else if (subWave >= 9 && subWave < 10) { subWave = 10; barriers.clear(); boss = true; vortexT = 50; bossMax = 550 + curLvl*160; bossHp = bossMax; shellMax = 240 + curLvl*140; shellHp = shellMax; bossX = w/2f; bossType = (curLvl+subWave)%3; laserT = 0; }
                 else { coins += 35 + curLvl*8; win = true; shake = 25; beep(27, 100); int earned = hitsTaken==0?3:(hitsTaken==1?2:1); if(earned>starsEarned[curLvl]) starsEarned[curLvl]=earned; save(); }
             }
         } else {
@@ -447,9 +529,13 @@ public class MainActivity extends Activity {
             p.setColor(Color.YELLOW); c.drawText("مرحلة "+curLvl+" [قوة:"+getPwr(selPlane)+"]", w/2f-120, 68, p);
             p.setColor(Color.RED); c.drawText("♥"+lives, w-155, 68, p);
             p.setTextSize(38); c.drawText(muted ? "🔇" : "🔊", w-65, 72, p);
-            p.setColor(Color.DKGRAY); c.drawRect(20, 88, 250, 106, p);
-            p.setColor(overheated ? Color.RED : (heat > 70 ? Color.rgb(255,140,0) : Color.GREEN));
-            c.drawRect(20, 88, 20 + (230f * heat / 100f), 106, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(14f); p.setStrokeCap(Paint.Cap.ROUND);
+            RectF arcR = new RectF(-45, 78, 135, 258);
+            p.setColor(Color.argb(120, 60, 60, 70)); c.drawArc(arcR, -75, 85, false, p);
+            p.setColor(overheated ? (f%6<3 ? Color.RED : Color.YELLOW) : (heat > 70 ? Color.rgb(255,140,0) : Color.rgb(0, 230, 120)));
+            c.drawArc(arcR, -75, 85f * (heat / 100f), false, p);
+            p.setStyle(Paint.Style.FILL); p.setTextSize(26); p.setColor(Color.WHITE);
+            c.drawText("موجة " + subWave + "/10", 145, 115, p);
             if (nukes > 0) { p.setColor(Color.rgb(220, 40, 40)); c.drawCircle(85, h-110, 62, p); p.setColor(Color.WHITE); p.setTextSize(28); c.drawText("نووي " + nukes, 35, h-102, p); }
             postInvalidateDelayed(16);
         }
