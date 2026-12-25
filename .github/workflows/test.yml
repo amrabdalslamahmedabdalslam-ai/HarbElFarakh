@@ -1,5 +1,8 @@
-name: Test Build
-on: [push]
+name: Build and Release HarbElFarakh
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,12 +20,19 @@ jobs:
       - run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: test-apk
+          name: HarbElFarakh-v13.0-apk
           path: app/build/outputs/apk/release/*.apk
       - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v11.5
-          name: HarbElFarakh v11.5
+          tag_name: v13.0
+          name: HarbElFarakh v13.0 - إصدار المجرة المطور
+          body: |
+            ## 🚀 حرب الفراخ v13.0 - جودة Chicken Invaders!
+            - 5 خلفيات مجرات مرسومة عالية الدقة + أيقونة جديدة ثلاثية الأبعاد
+            - 10 أسلحة كاملة بنمط Chicken Invaders 4 (بما فيها قلاية البرق المتسلسل وشوكة الأواني!)
+            - مؤثرات صوتية وموسيقى حقيقية عبر SoundPool و MediaPlayer
+            - 8 تشكيلات موجات متنوعة + 4 زعماء بمراحل قتال وليزر ودرع جليدي وقشرة متشققة
+            - أقمار صناعية مرافقة + كومبو مضاعف + شاشات متجر ومراحل حديثة بـ 60 FPS
           files: app/build/outputs/apk/release/*.apk
           prerelease: false
