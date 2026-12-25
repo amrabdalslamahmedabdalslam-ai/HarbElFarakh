@@ -23,6 +23,9 @@ public class WaveFactory {
         public boolean shielded;
         public float shieldTimer;
         public float hitFlash;      // >0 flashes white
+        public float squawkTimer;   // >0 opens beak wide & widens eyes
+        public float recoilY;       // upward knockback offset on hit
+        public float recoilTilt;    // 3D wobble tilt angle on hit
         public boolean diving;
         public float diveVx, diveVy;
         public float diveCooldown;
@@ -40,6 +43,9 @@ public class WaveFactory {
         public float shieldTimer;
         public boolean shielded;
         public float hitFlash;
+        public float squawkTimer;
+        public float recoilY;
+        public float recoilTilt;
         public boolean enraged;
         public float entryY;
         public String name;

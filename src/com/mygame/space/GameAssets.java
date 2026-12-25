@@ -3,9 +3,11 @@ package com.mygame.space;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Camera;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
@@ -45,6 +47,8 @@ public class GameAssets {
     private final Path path = new Path();
     private final RectF rf = new RectF();
     private final RectF srcRf = new RectF();
+    private final Camera cam3D = new Camera();
+    private final Matrix mat3D = new Matrix();
 
     // 10 distinct heroic ships metadata
     public static final String[] PLANE_NAMES = {
@@ -205,6 +209,22 @@ public class GameAssets {
     }
 
     /**
+     * Apply real 3D perspective rotation around (x, y) using android.graphics.Camera.
+     */
+    private void apply3DTilt(Canvas c, float x, float y, float rotX, float rotY, float rotZ) {
+        cam3D.save();
+        cam3D.setLocation(0f, 0f, -14f);
+        cam3D.rotateX(rotX);
+        cam3D.rotateY(rotY);
+        cam3D.rotateZ(rotZ);
+        cam3D.getMatrix(mat3D);
+        cam3D.restore();
+        mat3D.preTranslate(0f, 0f);
+        mat3D.postTranslate(x, y);
+        c.concat(mat3D);
+    }
+
+    /**
      * Draw sleek 3D-shaded arcade fighter jet (10 distinct hull tints & wing styles).
      */
     public void drawShip(Canvas c, float x, float y, int type, float tiltDeg, float scale,
@@ -215,10 +235,15 @@ public class GameAssets {
         float wingSpan = 50f + (safeType % 5) * 4f + (safeType >= 5 ? 6f : 0f);
         float bankSq = Math.max(0.76f, 1f - Math.abs(tiltDeg) * 0.008f);
 
+        // Soft 3D cast drop-shadow for floating depth
+        p.setShader(null);
+        p.setColor(0x44000000);
+        rf.set(x - wingSpan * 0.65f * scale + 10f, y + 18f * scale, x + wingSpan * 0.65f * scale + 14f, y + 58f * scale);
+        c.drawOval(rf, p);
+
         c.save();
-        c.translate(x, y);
-        c.rotate(tiltDeg * 0.72f);
-        c.scale(scale * bankSq, scale);
+        apply3DTilt(c, x, y, 10f, -tiltDeg * 0.95f, tiltDeg * 0.42f);
+        c.scale(scale, scale);
 
         // Soft thruster glow bloom underneath
         float flicker = 0.85f + 0.30f * (float) Math.sin(time * 42f);
@@ -426,19 +451,46 @@ public class GameAssets {
      */
     public void drawChicken(Canvas c, float x, float y, float scale, int kind,
                             float phase, float hpRatio, boolean shielded, boolean hitFlash) {
-        float flap = (float) Math.sin(phase * 10.5f);
-        float bobY = (float) Math.cos(phase * 5.2f) * 2.5f;
-        float wingDeg = flap * 26f;
+        drawChicken(c, x, y, scale, kind, phase, hpRatio, shielded, hitFlash, 0f, 0f, false);
+    }
+
+    /**
+     * Draw expressive Chicken Invaders style 3D space chicken with true Camera 3D
+     * perspective tilt, soft cast shadow, rim light, startled eyes, and open screaming beak.
+     */
+    public void drawChicken(Canvas c, float x, float y, float scale, int kind,
+                            float phase, float hpRatio, boolean shielded, boolean hitFlash,
+                            float squawkAmt, float recoilTilt, boolean diving) {
+        float flapSpeed = squawkAmt > 0.1f ? 22f : 10.5f;
+        float flap = (float) Math.sin(phase * flapSpeed);
+        float bobY = (float) Math.cos(phase * 5.2f) * 2.8f;
+        float wingDeg = flap * (squawkAmt > 0.1f ? 38f : 28f);
+
+        // True 3D facing toward player center + dive lean + hit recoil rock!
+        float normX = Math.max(-1f, Math.min(1f, (x - WaveFactory.VW * 0.5f) / (WaveFactory.VW * 0.5f)));
+        float rotY = -normX * 22f + recoilTilt * 1.15f;
+        float rotX = (diving ? -20f : 6f) + squawkAmt * 22f + (float) Math.sin(phase * 3.1f) * 4f;
+        float rotZ = recoilTilt * 0.6f + (float) Math.sin(phase * 2.5f) * 3.5f;
+        // Squash-and-stretch punch on bullet hit
+        float sx = scale * (1f + squawkAmt * 0.11f);
+        float sy = scale * (1f - squawkAmt * 0.08f);
+
+        // Soft 3D cast drop shadow underneath chicken
+        p.setShader(null);
+        p.setColor(0x46000000);
+        rf.set(x - 28f * scale + 6f, y + 18f * scale + bobY, x + 28f * scale + 8f, y + 40f * scale + bobY);
+        c.drawOval(rf, p);
 
         c.save();
-        c.translate(x, y + bobY);
-        c.scale(scale, scale);
+        apply3DTilt(c, x, y + bobY, rotX, rotY, rotZ);
+        c.scale(sx, sy);
 
-        // Feet tucked beneath plump body
+        // Feet tucked beneath plump body (kick frantically when squawking!)
+        float kick = squawkAmt * (float) Math.sin(phase * 48f) * 6f;
         p.setShader(null);
         p.setColor(0xFFFF8F00);
-        drawFoot(c, -12, 26);
-        drawFoot(c, 12, 26);
+        drawFoot(c, -12, 26 + kick);
+        drawFoot(c, 12, 26 - kick);
 
         // Wing colors per type
         int wingOuter = hitFlash ? Color.WHITE : (kind == 1 ? 0xFFD32F2F : (kind == 2 ? 0xFF0288D1 :
@@ -446,7 +498,7 @@ public class GameAssets {
         int wingTip = hitFlash ? Color.WHITE : (kind == 1 ? 0xFFFFCA28 : (kind == 2 ? 0xFF80D8FF :
                 (kind == 3 ? 0xFFB9F6CA : (kind == 5 ? 0xFFFFF59D : 0xFFCFD8DC))));
 
-        // Left & Right layered feathered flapping wings
+        // Left & Right layered feathered flapping wings with 3D foreshortening
         drawFeatheredWing(c, -22, -2, -1f, wingDeg, wingOuter, wingTip);
         drawFeatheredWing(c, 22, -2, 1f, wingDeg, wingOuter, wingTip);
 
@@ -467,8 +519,20 @@ public class GameAssets {
         c.drawOval(rf, p);
         p.setShader(null);
 
-        // Subtle fluffy belly contour
-        p.setColor(hitFlash ? Color.WHITE : 0x44FFFFFF);
+        // 3D glossy rim light arc (top-left cool space highlight + belly sheen)
+        if (!hitFlash) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.8f);
+            p.setColor(0x88E3F6FF);
+            rf.set(-27, -25, 27, 28);
+            c.drawArc(rf, 195, 110, false, p);
+            p.setColor(0x44FFCC80);
+            c.drawArc(rf, 20, 95, false, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        // Subtle fluffy chest plumage contour
+        p.setColor(hitFlash ? Color.WHITE : 0x48FFFFFF);
         rf.set(-18, -4, 18, 22);
         c.drawOval(rf, p);
 
@@ -478,8 +542,7 @@ public class GameAssets {
         c.drawCircle(-9, -27, 6.5f, p);
         c.drawCircle(0, -32, 8.5f, p);
         c.drawCircle(9, -27, 6.5f, p);
-        // Comb specular dot
-        p.setColor(0x88FFFFFF);
+        p.setColor(0x99FFFFFF);
         c.drawCircle(-2, -35, 3f, p);
 
         // Armored knight helmet for kind == 4
@@ -503,45 +566,51 @@ public class GameAssets {
             c.drawOval(18, -8, 32, 6, p);
         }
 
-        // Red wattle hanging below beak
+        // Red wattle hanging below beak (swings when squawking!)
         p.setColor(combCol);
-        rf.set(-5.5f, 5, 5.5f, 18);
+        float wattleOff = squawkAmt * 5f;
+        rf.set(-5.5f, 6 + wattleOff, 5.5f, 19 + wattleOff);
         c.drawOval(rf, p);
 
-        // Expressive cartoon eyes
-        boolean blinking = (Math.sin(phase * 1.4f + x * 0.03f) > 0.97f);
+        // Expressive cartoon eyes (wide startled O_O when hit/squawking!)
+        boolean shocked = squawkAmt > 0.15f;
+        boolean blinking = !shocked && (Math.sin(phase * 1.4f + x * 0.03f) > 0.97f);
         if (blinking) {
             p.setColor(0xFF1A237E);
             p.setStrokeWidth(3f);
             c.drawLine(-16, -9, -5, -9, p);
             c.drawLine(5, -9, 16, -9, p);
         } else {
-            // Eye whites
+            float eyeR = shocked ? 9.2f : 7.6f;
+            float pupR = shocked ? 2.4f : 3.6f;
             p.setColor(Color.WHITE);
-            c.drawCircle(-10.5f, -10, 7.6f, p);
-            c.drawCircle(10.5f, -10, 7.6f, p);
+            c.drawCircle(-10.5f, -10.5f, eyeR, p);
+            c.drawCircle(10.5f, -10.5f, eyeR, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.5f);
             p.setColor(0xFF263238);
-            c.drawCircle(-10.5f, -10, 7.6f, p);
-            c.drawCircle(10.5f, -10, 7.6f, p);
+            c.drawCircle(-10.5f, -10.5f, eyeR, p);
+            c.drawCircle(10.5f, -10.5f, eyeR, p);
             p.setStyle(Paint.Style.FILL);
-            // Pupils slightly fierce inward
             p.setColor(kind == 1 || kind == 3 ? 0xFF3E0000 : 0xFF0A0A14);
-            c.drawCircle(-9f, -9.5f, 3.6f, p);
-            c.drawCircle(9f, -9.5f, 3.6f, p);
-            // Glossy catchlights
+            c.drawCircle(-9.5f, -10f, pupR, p);
+            c.drawCircle(9.5f, -10f, pupR, p);
             p.setColor(Color.WHITE);
-            c.drawCircle(-11.2f, -12.2f, 1.9f, p);
-            c.drawCircle(7.8f, -12.2f, 1.9f, p);
+            c.drawCircle(-11.4f, -12.6f, 1.9f, p);
+            c.drawCircle(7.6f, -12.6f, 1.9f, p);
         }
 
-        // Fierce slanted eyebrows
+        // Fierce slanted eyebrows (raised up when shocked!)
         p.setColor(kind == 2 ? 0xFF01579B : 0xFF263238);
         p.setStrokeWidth(3.2f);
         p.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(-18, -18, -5, -14, p);
-        c.drawLine(18, -18, 5, -14, p);
+        if (shocked) {
+            c.drawLine(-19, -22, -6, -24, p);
+            c.drawLine(19, -22, 6, -24, p);
+        } else {
+            c.drawLine(-18, -18, -5, -14, p);
+            c.drawLine(18, -18, 5, -14, p);
+        }
 
         // Diver goggles for kind == 3
         if (kind == 3) {
@@ -554,19 +623,38 @@ public class GameAssets {
             p.setStyle(Paint.Style.FILL);
         }
 
-        // Glossy 3D triangular yellow beak
+        // Glossy 3D articulated beak — opens WIDE screaming "BWAK!" when hit!
+        float openGap = squawkAmt * 11.5f;
+        if (openGap > 1.2f) {
+            // Dark mouth interior + red tongue
+            p.setColor(0xFF4A0810);
+            rf.set(-9.5f, -1f, 9.5f, 3.5f + openGap);
+            c.drawOval(rf, p);
+            p.setColor(0xFFFF5252);
+            rf.set(-5f, 2f + openGap * 0.42f, 5f, 3.5f + openGap);
+            c.drawOval(rf, p);
+            // Lower mandible hinged down
+            p.setColor(0xFFF57C00);
+            path.reset();
+            path.moveTo(-9, 1.5f + openGap * 0.45f);
+            path.lineTo(9, 1.5f + openGap * 0.45f);
+            path.lineTo(0, 10.5f + openGap);
+            path.close();
+            c.drawPath(path, p);
+        }
+        // Upper glossy 3D beak
         p.setColor(0xFFFF9800);
         path.reset();
-        path.moveTo(-11, -1);
-        path.lineTo(11, -1);
-        path.lineTo(0, 11);
+        path.moveTo(-11, -1 - openGap * 0.25f);
+        path.lineTo(11, -1 - openGap * 0.25f);
+        path.lineTo(0, 10.5f - openGap * 0.4f);
         path.close();
         c.drawPath(path, p);
         p.setColor(0xFFFFE066);
         path.reset();
-        path.moveTo(-9.5f, -1);
-        path.lineTo(9.5f, -1);
-        path.lineTo(0, 4.5f);
+        path.moveTo(-9.5f, -1 - openGap * 0.25f);
+        path.lineTo(9.5f, -1 - openGap * 0.25f);
+        path.lineTo(0, 4.2f - openGap * 0.25f);
         path.close();
         c.drawPath(path, p);
 
@@ -637,6 +725,12 @@ public class GameAssets {
     public void drawBoss(Canvas c, float x, float y, int bossType, float phase,
                          float shellRatio, boolean bossShield, boolean hitFlash,
                          float laserChargeRatio) {
+        drawBoss(c, x, y, bossType, phase, shellRatio, bossShield, hitFlash, laserChargeRatio, 0f, 0f);
+    }
+
+    public void drawBoss(Canvas c, float x, float y, int bossType, float phase,
+                         float shellRatio, boolean bossShield, boolean hitFlash,
+                         float laserChargeRatio, float squawkAmt, float recoilTilt) {
         float sc = 2.85f;
         int kind = bossType == 0 ? 0 : (bossType == 1 ? 1 : (bossType == 2 ? 2 : 5));
         float glowAlpha = 120 + (int) (45 * Math.sin(phase * 5f));
@@ -645,8 +739,8 @@ public class GameAssets {
         Bitmap aura = bossType == 1 ? glowRed : (bossType == 2 ? glowCyan : (bossType == 3 ? glowGold : glowOrange));
         drawGlow(c, aura, x, y, 165, (int) glowAlpha);
 
-        // Draw giant boss chicken
-        drawChicken(c, x, y, sc, kind, phase * 0.7f, 1f, bossShield, hitFlash);
+        // Draw giant 3D boss chicken with open-beak hit reaction
+        drawChicken(c, x, y, sc, kind, phase * 0.7f, 1f, bossShield, hitFlash, squawkAmt, recoilTilt, false);
 
         // Golden crown for Final Rooster / Emperor
         if (bossType == 0 || bossType == 3) {

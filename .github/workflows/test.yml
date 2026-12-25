@@ -20,19 +20,18 @@ jobs:
       - run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: HarbElFarakh-v13.0-apk
+          name: HarbElFarakh-v13.5-apk
           path: app/build/outputs/apk/release/*.apk
       - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v13.0
-          name: HarbElFarakh v13.0 - إصدار المجرة المطور
+          tag_name: v13.5
+          name: HarbElFarakh v13.5 - أصوات الفراخ 3D وتفاعل حي
           body: |
-            ## 🚀 حرب الفراخ v13.0 - جودة Chicken Invaders!
-            - 5 خلفيات مجرات مرسومة عالية الدقة + أيقونة جديدة ثلاثية الأبعاد
-            - 10 أسلحة كاملة بنمط Chicken Invaders 4 (بما فيها قلاية البرق المتسلسل وشوكة الأواني!)
-            - مؤثرات صوتية وموسيقى حقيقية عبر SoundPool و MediaPlayer
-            - 8 تشكيلات موجات متنوعة + 4 زعماء بمراحل قتال وليزر ودرع جليدي وقشرة متشققة
-            - أقمار صناعية مرافقة + كومبو مضاعف + شاشات متجر ومراحل حديثة بـ 60 FPS
+            ## 🐔 حرب الفراخ v13.5 - أصوات الفراخ 3D وتجسيم ثلاثي الأبعاد!
+            - أصوات فراخ مضحكة وحماسية عند الإصابة بالطلقات (`chicken_hit_1/2/boss.wav` + `cluck.wav` + `feather_pop.wav`)
+            - توزيع صوت ستيريو 3D حقيقي حسب مكان الفرخة يميناً ويساراً وعمقها في الشاشة (`SoundPool` equal-power panning + pitch scaling)
+            - تجسيم حقيقي `android.graphics.Camera` ثلاثي الأبعاد مع ميلان الطائرة والفراخ وظلال ناعمة
+            - تفاعل حي عند الإصابة: تفتح الفرخة منقارها وتصرخ مع ارتداد واهتزاز ثلاثي الأبعاد وتطاير الريش!
           files: app/build/outputs/apk/release/*.apk
           prerelease: false

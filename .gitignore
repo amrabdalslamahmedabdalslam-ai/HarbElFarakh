@@ -1,3 +1,4 @@
 build/
 android.jar
 mykey.jks
+.gradle/
