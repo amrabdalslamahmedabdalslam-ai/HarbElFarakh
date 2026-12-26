@@ -20,5 +20,5 @@
 
   لا يلزم وجود مفتاح توقيع لبناء نسخة Debug. لبناء Release مضبوط التوقيع أضف هذه
   GitHub Secrets إلى المستودع: `KEYSTORE_BASE64` و`KEYSTORE_PASSWORD`
-  و`KEYSTORE_ALIAS` و`KEY_PASSWORD`. GitHub Actions يبني APK Debug دائمًا، ويشغّل
-  الإصدار الموقع فقط عند توفر بيانات التوقيع كاملة.
+  و`KEYSTORE_ALIAS` و`KEY_PASSWORD`. GitHub Actions يبني APK Debug دائمًا، ويتحقق
+  من اكتمال بيانات التوقيع قبل بناء Release؛ إذا غابت يتوقف بدل نشر APK غير موقع.
