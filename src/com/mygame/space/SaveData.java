@@ -4,8 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 public class SaveData {
-    private static final String PREFS_MAIN = "chicken_pro";
-    private static final String PREFS_CI4 = "ci4";
+    private static final String PREFS_MAIN = "chicken_pro"; // Keep existing progress after rebranding.
+    private static final String PREFS_CI4 = "ci4"; // Legacy progress migration.
 
     public int coins = 0;
     public int highScore = 0;

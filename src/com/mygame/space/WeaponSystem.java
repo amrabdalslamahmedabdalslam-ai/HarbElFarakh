@@ -1,23 +1,22 @@
 package com.mygame.space;
 
 /**
- * Defines all 10 authentic Chicken Invaders 4 style weapons with unique visuals,
- * heat generation, fire rates, damage scaling (Lv.1..12), and special traits.
+ * Defines the game's original energy weapons, heat limits, damage scaling, and traits.
  */
 public class WeaponSystem {
     public static final int COUNT = 10;
 
     public static final String[] NAMES = {
-            "الأيون",
-            "النيوترون",
-            "الليزر",
-            "قلاية البرق",
-            "البورون",
-            "الفوتونات",
-            "البوزيترون",
-            "فولكان",
-            "البلازما",
-            "شوكة الأواني"
+            "نبضة شمسية",
+            "منشور ارتدادي",
+            "رمح اختراق",
+            "قوس كهرومغناطيسي",
+            "مدفع جاذبية",
+            "سرب فوتوني",
+            "شعاع أيوني",
+            "مدفع شظايا",
+            "قذيفة نجمية",
+            "رمح الشق"
     };
 
     public static final String[] BADGES = {
@@ -25,16 +24,16 @@ public class WeaponSystem {
     };
 
     public static final int[] COLORS = {
-            0xFFFF3B5C, // Ion
-            0xFF2BFF6B, // Neutron
-            0xFFFF0055, // Laser
-            0xFF33D6FF, // Lightning Fryer
-            0xFF00FFB3, // Boron
-            0xFFFFAE00, // Photon Swarm
-            0xFF66F7FF, // Positron
-            0xFFFFE135, // Vulcan Chaingun
-            0xFFEA4CFF, // Plasma Rifle
-            0xFFE8EEF5  // Utensil Poker
+            0xFFFF3B5C,
+            0xFF2BFF6B,
+            0xFFFF0055,
+            0xFF33D6FF,
+            0xFF00FFB3,
+            0xFFFFAE00,
+            0xFF66F7FF,
+            0xFFFFE135,
+            0xFFEA4CFF,
+            0xFFE8EEF5
     };
 
     // Base fire interval (seconds), heat per volley, damage multiplier, bullet speed (px/s in 720x1280 space)
@@ -59,30 +58,30 @@ public class WeaponSystem {
     };
 
     public static boolean isPiercing(int wepIdx) {
-        return wepIdx == 2 || wepIdx == 4; // Laser & Boron pierce enemies
+        return wepIdx == 2 || wepIdx == 4;
     }
 
     public static boolean isSplash(int wepIdx) {
-        return wepIdx == 8; // Plasma explodes in area
+        return wepIdx == 8;
     }
 
     public static boolean isChainLightning(int wepIdx) {
-        return wepIdx == 3; // Lightning Fryer arcs to nearby chickens
+        return wepIdx == 3; // The electromagnetic arc chains between nearby targets.
     }
 
     public static boolean isBeam(int wepIdx) {
-        return wepIdx == 2 || wepIdx == 6; // Visual glow beam accent
+        return wepIdx == 2 || wepIdx == 6;
     }
 
     public static int getBulletCount(int wepIdx, int wepLvl, int planeBonusShots) {
         int base;
-        if (wepIdx == 7) { // Vulcan wide rapid spray
+        if (wepIdx == 7) { // Wide rapid spread.
             base = 2 + (wepLvl + 1) / 2;
-        } else if (wepIdx == 5) { // Photon swarm
+        } else if (wepIdx == 5) { // Expanding light swarm.
             base = 2 + wepLvl / 2;
-        } else if (wepIdx == 8) { // Plasma fewer heavier orbs
+        } else if (wepIdx == 8) { // Fewer, heavier energy shells.
             base = 1 + (wepLvl >= 4 ? 1 : 0) + (wepLvl >= 7 ? 1 : 0) + (wepLvl >= 10 ? 1 : 0);
-        } else if (wepIdx == 3) { // Lightning arcs
+        } else if (wepIdx == 3) { // Chained electromagnetic arcs.
             base = 1 + (wepLvl >= 3 ? 1 : 0) + (wepLvl >= 6 ? 1 : 0) + (wepLvl >= 9 ? 1 : 0);
         } else {
             base = 1 + wepLvl / 3;

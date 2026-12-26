@@ -10,8 +10,8 @@ android {
         applicationId "com.mygame.space"
         minSdk 21
         targetSdk 34
-        versionCode 135
-        versionName "13.5"
+        versionCode 136
+        versionName "14.0"
     }
 
     sourceSets {
