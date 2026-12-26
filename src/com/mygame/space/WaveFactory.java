@@ -4,26 +4,25 @@ import java.util.ArrayList;
 import java.util.Random;
 
 /**
- * Builds varied Chicken Invaders formations across 100 levels (10 chapters),
- * each with multiple sub-waves or dramatic multi-phase boss battles.
+ * Builds original enemy formations across 100 levels (10 chapters), each with
+ * multiple sub-waves or multi-phase boss battles.
  */
 public class WaveFactory {
     public static final float VW = 720f;
     public static final float VH = 1280f;
 
-    public static class Chicken {
+    public static class Drone {
         public float x, y;          // current render position
         public float homeX, homeY;  // formation anchor position
         public float startX, startY;// fly-in origin
         public float enterT;        // 0..1 entry animation progress
         public float enterDelay;    // staggered swoop-in delay
-        public float phase;         // wing & sway animation phase
+        public float phase;         // core pulse and fin animation phase
         public float hp, maxHp;
-        public int kind;            // 0=white,1=red,2=blue shield,3=green diver,4=armored,5=gold
+        public int kind;            // 0=scout,1=striker,2=shield,3=diver,4=sentinel,5=elite
         public boolean shielded;
         public float shieldTimer;
         public float hitFlash;      // >0 flashes white
-        public float squawkTimer;   // >0 opens beak wide & widens eyes
         public float recoilY;       // upward knockback offset on hit
         public float recoilTilt;    // 3D wobble tilt angle on hit
         public boolean diving;
@@ -35,15 +34,14 @@ public class WaveFactory {
         public float x, y;
         public float dir = 1f;
         public float hp, maxHp;
-        public float shellHp, shellMax;
-        public int type;            // 0=Egg Emperor, 1=Cyborg Laser, 2=Frost Shield, 3=Golden Rooster
+        public float armorHp, armorMax;
+        public int type;            // 0=Singularity Warden, 1=Pulse Destroyer, 2=Ice Bastion, 3=Eclipse Giant
         public float phase;
         public float attackTimer;
         public float laserCycle;
         public float shieldTimer;
         public boolean shielded;
         public float hitFlash;
-        public float squawkTimer;
         public float recoilY;
         public float recoilTilt;
         public boolean enraged;
@@ -83,7 +81,7 @@ public class WaveFactory {
         return (level * 3 + waveIdx * 5) % 8;
     }
 
-    public static void populateWave(ArrayList<Chicken> out, int level, int waveIdx, Random rng) {
+    public static void populateWave(ArrayList<Drone> out, int level, int waveIdx, Random rng) {
         out.clear();
         int pattern = pickPattern(level, waveIdx);
         float baseHp = 22f + level * 7.5f + waveIdx * 8f;
@@ -101,7 +99,7 @@ public class WaveFactory {
                     int kind = pickKind(r, c, level, rng);
                     float sx = (c < cols / 2) ? -80f : VW + 80f;
                     float sy = 140f + r * 60f;
-                    out.add(makeChicken(hx, hy, sx, sy, (r * cols + c) * 0.045f, kind, baseHp, rng));
+                    out.add(makeDrone(hx, hy, sx, sy, (r * cols + c) * 0.045f, kind, baseHp, rng));
                 }
             }
         } else if (pattern == 1) {
@@ -109,19 +107,19 @@ public class WaveFactory {
             int arms = Math.min(5, 3 + level / 16);
             float apexX = VW * 0.5f;
             float apexY = 395f;
-            out.add(makeChicken(apexX, apexY, apexX, -100f, 0f, level >= 5 ? 1 : 0, baseHp * 1.4f, rng));
+            out.add(makeDrone(apexX, apexY, apexX, -100f, 0f, level >= 5 ? 1 : 0, baseHp * 1.4f, rng));
             for (int i = 1; i <= arms; i++) {
                 float dx = i * 56f;
                 float dy = -i * 52f;
                 int kind = (i == arms) ? 3 : ((i % 2 == 0 && level >= 6) ? 2 : 0);
-                out.add(makeChicken(apexX - dx, apexY + dy, -90f, 160f + i * 35f, i * 0.08f, kind, baseHp, rng));
-                out.add(makeChicken(apexX + dx, apexY + dy, VW + 90f, 160f + i * 35f, i * 0.08f, kind, baseHp, rng));
+                out.add(makeDrone(apexX - dx, apexY + dy, -90f, 160f + i * 35f, i * 0.08f, kind, baseHp, rng));
+                out.add(makeDrone(apexX + dx, apexY + dy, VW + 90f, 160f + i * 35f, i * 0.08f, kind, baseHp, rng));
             }
             // Second inner V row
             for (int i = 0; i < 3; i++) {
                 float hx = apexX + (i - 1) * 110f;
                 float hy = 215f + Math.abs(i - 1) * 35f;
-                out.add(makeChicken(hx, hy, hx, -120f, 0.25f + i * 0.06f, level >= 10 ? 4 : 0, baseHp * 1.15f, rng));
+                out.add(makeDrone(hx, hy, hx, -120f, 0.25f + i * 0.06f, level >= 10 ? 4 : 0, baseHp * 1.15f, rng));
             }
         } else if (pattern == 2) {
             // Double Sine-Wave Serpents
@@ -132,13 +130,13 @@ public class WaveFactory {
                     float hy = 235f + row * 125f;
                     int kind = (row == 0 && level >= 8) ? 2 : (i % 3 == 0 ? 1 : 0);
                     float sx = (row == 0) ? -80f : VW + 80f;
-                    out.add(makeChicken(hx, hy, sx, hy, i * 0.09f, kind, baseHp, rng));
+                    out.add(makeDrone(hx, hy, sx, hy, i * 0.09f, kind, baseHp, rng));
                 }
             }
             if (level >= 12) {
                 for (int i = 0; i < 4; i++) {
                     float hx = 165f + i * 130f;
-                    out.add(makeChicken(hx, 445f, hx, -100f, 0.5f + i * 0.06f, 3, baseHp * 0.95f, rng));
+                    out.add(makeDrone(hx, 445f, hx, -100f, 0.5f + i * 0.06f, 3, baseHp * 0.95f, rng));
                 }
             }
         } else if (pattern == 3) {
@@ -151,11 +149,11 @@ public class WaveFactory {
                 float hx = cx + (float) Math.cos(ang) * rx;
                 float hy = cy + (float) Math.sin(ang) * ry;
                 int kind = (i % 4 == 0 && level >= 6) ? 1 : (i % 3 == 0 ? 2 : 0);
-                out.add(makeChicken(hx, hy, cx, -120f, i * 0.055f, kind, baseHp, rng));
+                out.add(makeDrone(hx, hy, cx, -120f, i * 0.055f, kind, baseHp, rng));
             }
-            out.add(makeChicken(cx, cy, cx, -160f, 0.4f, level >= 15 ? 4 : 5, baseHp * 1.9f, rng));
-            out.add(makeChicken(cx - 88f, cy, -90f, cy, 0.5f, 3, baseHp * 1.1f, rng));
-            out.add(makeChicken(cx + 88f, cy, VW + 90f, cy, 0.5f, 3, baseHp * 1.1f, rng));
+            out.add(makeDrone(cx, cy, cx, -160f, 0.4f, level >= 15 ? 4 : 5, baseHp * 1.9f, rng));
+            out.add(makeDrone(cx - 88f, cy, -90f, cy, 0.5f, 3, baseHp * 1.1f, rng));
+            out.add(makeDrone(cx + 88f, cy, VW + 90f, cy, 0.5f, 3, baseHp * 1.1f, rng));
         } else if (pattern == 4) {
             // Fortress Diamond
             int[][] layout = {
@@ -174,7 +172,7 @@ public class WaveFactory {
                     float hy = 185f + r * 84f;
                     int kind = layout[r][c];
                     if (level < 6 && kind == 4) kind = 1;
-                    out.add(makeChicken(hx, hy, hx, -120f, (r + Math.abs(c - 2)) * 0.07f, kind, baseHp * (kind == 4 ? 1.5f : 1f), rng));
+                    out.add(makeDrone(hx, hy, hx, -120f, (r + Math.abs(c - 2)) * 0.07f, kind, baseHp * (kind == 4 ? 1.5f : 1f), rng));
                 }
             }
         } else if (pattern == 5) {
@@ -184,28 +182,28 @@ public class WaveFactory {
                 float hx1 = cx + i * 95f;
                 float hy1 = cy + i * 62f;
                 int k = (i == 0) ? 5 : ((Math.abs(i) == 2 && level >= 5) ? 3 : 0);
-                out.add(makeChicken(hx1, hy1, hx1, -110f, Math.abs(i) * 0.07f, k, baseHp, rng));
+                out.add(makeDrone(hx1, hy1, hx1, -110f, Math.abs(i) * 0.07f, k, baseHp, rng));
                 if (i != 0) {
                     float hx2 = cx + i * 95f;
                     float hy2 = cy - i * 62f;
                     int k2 = (Math.abs(i) == 1 && level >= 7) ? 2 : 1;
-                    out.add(makeChicken(hx2, hy2, hx2, -110f, 0.25f + Math.abs(i) * 0.07f, k2, baseHp, rng));
+                    out.add(makeDrone(hx2, hy2, hx2, -110f, 0.25f + Math.abs(i) * 0.07f, k2, baseHp, rng));
                 }
             }
             // Flank guards
-            out.add(makeChicken(110f, 225f, -90f, 225f, 0.35f, level >= 8 ? 4 : 1, baseHp * 1.25f, rng));
-            out.add(makeChicken(VW - 110f, 225f, VW + 90f, 225f, 0.35f, level >= 8 ? 4 : 1, baseHp * 1.25f, rng));
+            out.add(makeDrone(110f, 225f, -90f, 225f, 0.35f, level >= 8 ? 4 : 1, baseHp * 1.25f, rng));
+            out.add(makeDrone(VW - 110f, 225f, VW + 90f, 225f, 0.35f, level >= 8 ? 4 : 1, baseHp * 1.25f, rng));
         } else if (pattern == 6) {
-            // Golden Bonus & Diver Ambush (pairs with falling asteroids in GameView!)
+            // High-value target and fast-drone ambush.
             for (int i = 0; i < 6; i++) {
                 float hx = 120f + i * 96f;
                 float hy = 225f + (i % 2) * 70f;
                 int kind = (i == 2 || i == 3) ? 5 : 3;
-                out.add(makeChicken(hx, hy, hx, -120f, i * 0.08f, kind, baseHp * 1.1f, rng));
+                out.add(makeDrone(hx, hy, hx, -120f, i * 0.08f, kind, baseHp * 1.1f, rng));
             }
             for (int i = 0; i < 4; i++) {
                 float hx = 180f + i * 120f;
-                out.add(makeChicken(hx, 395f, i < 2 ? -90f : VW + 90f, 395f, 0.4f + i * 0.06f, 0, baseHp, rng));
+                out.add(makeDrone(hx, 395f, i < 2 ? -90f : VW + 90f, 395f, 0.4f + i * 0.06f, 0, baseHp, rng));
             }
         } else {
             // Twin Shield Escorts
@@ -216,11 +214,11 @@ public class WaveFactory {
                         float hx = cx + (c - 1) * 78f;
                         float hy = 205f + r * 82f;
                         int kind = (r == 1 && c == 1) ? 1 : (r == 0 && level >= 5 ? 2 : 0);
-                        out.add(makeChicken(hx, hy, side < 0 ? -90f : VW + 90f, hy, (r * 3 + c) * 0.05f, kind, baseHp, rng));
+                        out.add(makeDrone(hx, hy, side < 0 ? -90f : VW + 90f, hy, (r * 3 + c) * 0.05f, kind, baseHp, rng));
                     }
                 }
             }
-            out.add(makeChicken(VW * 0.5f, 290f, VW * 0.5f, -130f, 0.4f, level >= 10 ? 4 : 5, baseHp * 1.8f, rng));
+            out.add(makeDrone(VW * 0.5f, 290f, VW * 0.5f, -130f, 0.4f, level >= 10 ? 4 : 5, baseHp * 1.8f, rng));
         }
     }
 
@@ -233,21 +231,21 @@ public class WaveFactory {
         b.maxHp = 650f + level * 220f;
         b.hp = b.maxHp;
         if (b.type == 0) {
-            b.shellMax = 280f + level * 110f;
-            b.shellHp = b.shellMax;
-            b.name = "إمبراطور البيضة العملاقة";
+            b.armorMax = 280f + level * 110f;
+            b.armorHp = b.armorMax;
+            b.name = "حارس الثقب الأسود";
         } else if (b.type == 1) {
-            b.shellMax = 0f;
-            b.shellHp = 0f;
-            b.name = "الديك السايبورج القاتل";
+            b.armorMax = 0f;
+            b.armorHp = 0f;
+            b.name = "مدمّر النبض";
         } else if (b.type == 2) {
-            b.shellMax = 160f + level * 70f;
-            b.shellHp = b.shellMax;
-            b.name = "ملكة الدرع الجليدي";
+            b.armorMax = 160f + level * 70f;
+            b.armorHp = b.armorMax;
+            b.name = "حصن الجليد";
         } else {
-            b.shellMax = 350f + level * 130f;
-            b.shellHp = b.shellMax;
-            b.name = "الديك الذهبي الأسطوري";
+            b.armorMax = 350f + level * 130f;
+            b.armorHp = b.armorMax;
+            b.name = "عملاق الكسوف";
         }
         b.dir = 1f;
         b.attackTimer = 1.4f;
@@ -267,13 +265,13 @@ public class WaveFactory {
         }
         if (row == 1 && level >= 7 && rng.nextInt(3) == 0) return 2;
         if (row == 2 && level >= 10 && rng.nextInt(4) == 0) return 3;
-        if (rng.nextInt(18) == 0) return 5; // rare golden bonus chicken!
+        if (rng.nextInt(18) == 0) return 5; // Rare high-value target.
         return 0;
     }
 
-    private static Chicken makeChicken(float hx, float hy, float sx, float sy,
+    private static Drone makeDrone(float hx, float hy, float sx, float sy,
                                        float delay, int kind, float baseHp, Random rng) {
-        Chicken ch = new Chicken();
+        Drone ch = new Drone();
         ch.homeX = hx;
         ch.homeY = hy;
         ch.startX = sx;

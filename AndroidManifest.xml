@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mygame.space"
-    android:versionCode="135"
-    android:versionName="13.5">
+    android:versionCode="136"
+    android:versionName="14.0">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
-        android:label="حرب الفراخ"
-        android:icon="@drawable/ic_launcher"
+        android:label="حراس السديم"
+        android:icon="@drawable/ic_launcher_nebula"
         android:hardwareAccelerated="true"
         android:allowBackup="true">
         <activity

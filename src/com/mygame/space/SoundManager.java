@@ -26,15 +26,13 @@ public class SoundManager {
     private MediaPlayer bgm;
     private Vibrator vibrator;
 
-    private int sfxLaser, sfxBoom, sfxCluck, sfxEgg, sfxPowerup, sfxNuke;
-    private int sfxChickenHit1, sfxChickenHit2, sfxChickenHitBoss, sfxFeatherPop;
+    private int sfxLaser, sfxBoom, sfxPowerup, sfxNuke;
 
     private String currentTrack = "";
     private long lastLaserMs = 0;
-    private long lastCluckMs = 0;
-    private long lastHitSquawkMs = 0;
+    private long lastEnemyHitMs = 0;
     private long lastBoomMs = 0;
-    private long lastEggMs = 0;
+    private long lastEnemyShotMs = 0;
     private boolean paused = false;
 
     public SoundManager(Context ctx, SaveData save) {
@@ -63,12 +61,6 @@ public class SoundManager {
             }
             sfxLaser = loadSfx("laser.wav");
             sfxBoom = loadSfx("boom.wav");
-            sfxCluck = loadSfx("cluck.wav");
-            sfxChickenHit1 = loadSfx("chicken_hit_1.wav");
-            sfxChickenHit2 = loadSfx("chicken_hit_2.wav");
-            sfxChickenHitBoss = loadSfx("chicken_hit_boss.wav");
-            sfxFeatherPop = loadSfx("feather_pop.wav");
-            sfxEgg = loadSfx("egg.wav");
             sfxPowerup = loadSfx("powerup.wav");
             sfxNuke = loadSfx("nuke_epic.wav");
         } catch (Exception ignored) {}
@@ -101,7 +93,7 @@ public class SoundManager {
 
         float distGain = 1f;
         if (attenuateDepth) {
-            // Closer chickens (larger Y toward player) sound fuller & louder
+            // Nearby targets (larger Y toward the player) sound fuller and louder.
             float normY = Math.max(0f, Math.min(1f, worldY / VH));
             distGain = 0.68f + normY * 0.42f;
         }
@@ -126,61 +118,21 @@ public class SoundManager {
         playSfx3D(sfxLaser, 0.22f, worldX, VH - 200f, baseRate - 0.05f, baseRate + 0.05f, false);
     }
 
-    /**
-     * Snappy 3D Chicken Invaders-style squawk when a bullet strikes a chicken!
-     * kind: 0=white, 1=red commander, 2=blue shield, 3=green diver, 4=armored, 5=gold bonus, 99=boss
-     */
-    public void playChickenHit3D(float worldX, float worldY, int kind) {
+    public void playEnemyHit3D(float worldX, float worldY, int kind) {
         long now = android.os.SystemClock.uptimeMillis();
         long minGap = (kind == 99) ? 95 : 68;
-        if (now - lastHitSquawkMs < minGap) return;
-        lastHitSquawkMs = now;
-
-        int id;
-        float rMin, rMax, vol;
-        if (kind == 99) {
-            id = sfxChickenHitBoss;
-            rMin = 0.64f;
-            rMax = 0.78f;
-            vol = 0.68f;
-        } else if (kind == 4 || kind == 1) {
-            id = rng.nextBoolean() ? sfxChickenHitBoss : sfxChickenHit1;
-            rMin = 0.84f;
-            rMax = 0.98f;
-            vol = 0.56f;
-        } else if (kind == 5) {
-            id = sfxChickenHit2;
-            rMin = 1.18f;
-            rMax = 1.36f;
-            vol = 0.58f;
-        } else if (kind == 2) {
-            id = rng.nextBoolean() ? sfxChickenHit1 : sfxChickenHit2;
-            rMin = 1.02f;
-            rMax = 1.18f;
-            vol = 0.50f;
-        } else {
-            id = rng.nextBoolean() ? sfxChickenHit1 : sfxChickenHit2;
-            rMin = 0.92f;
-            rMax = 1.18f;
-            vol = 0.54f;
-        }
-        playSfx3D(id, vol, worldX, worldY, rMin, rMax, true);
+        if (now - lastEnemyHitMs < minGap) return;
+        lastEnemyHitMs = now;
+        float pitch = kind == 99 ? 0.72f : 0.95f + rng.nextFloat() * 0.20f;
+        float volume = kind == 99 ? 0.48f : 0.24f;
+        playSfx3D(sfxBoom, volume, worldX, worldY, pitch - 0.04f, pitch + 0.04f, true);
     }
 
-    public void playCluck() {
-        playCluck3D(VW * 0.5f, VH * 0.35f, 1.0f);
-    }
-
-    public void playCluck3D(float worldX, float worldY, float scale) {
+    public void playEnemyShot3D(float worldX, float worldY) {
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - lastCluckMs < 95) return;
-        lastCluckMs = now;
-        float pitchBase = (scale > 1.8f) ? 0.68f : 1.0f;
-        playSfx3D(sfxCluck, Math.min(0.85f, 0.52f + scale * 0.12f),
-                worldX, worldY, pitchBase - 0.10f, pitchBase + 0.14f, true);
-        if (scale <= 1.5f) {
-            playSfx3D(sfxFeatherPop, 0.42f, worldX, worldY, 0.90f, 1.25f, true);
-        }
+        if (now - lastEnemyShotMs < 130) return;
+        lastEnemyShotMs = now;
+        playSfx3D(sfxLaser, 0.16f, worldX, worldY, 0.66f, 0.82f, true);
     }
 
     public void playBoom(float scale) {
@@ -194,17 +146,6 @@ public class SoundManager {
         float vol = Math.min(0.75f, 0.34f + scale * 0.20f);
         float pitch = Math.max(0.62f, 1.10f - scale * 0.12f);
         playSfx3D(sfxBoom, vol, worldX, worldY, pitch - 0.08f, pitch + 0.08f, true);
-    }
-
-    public void playEgg() {
-        playEgg3D(VW * 0.5f, VH * 0.35f);
-    }
-
-    public void playEgg3D(float worldX, float worldY) {
-        long now = android.os.SystemClock.uptimeMillis();
-        if (now - lastEggMs < 130) return;
-        lastEggMs = now;
-        playSfx3D(sfxEgg, 0.28f, worldX, worldY, 0.88f, 1.14f, true);
     }
 
     public void playPowerup() {

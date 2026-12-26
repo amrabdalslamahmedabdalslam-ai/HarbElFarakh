@@ -21,7 +21,7 @@ import java.util.Iterator;
 import java.util.Random;
 
 /**
- * High-polish 60 FPS Chicken Invaders arcade engine using a virtual 720x1280
+ * Original 60 FPS space-shooter engine using a virtual 720x1280
  * coordinate space, delta-time physics, layered glow VFX, and crisp Arabic UI.
  */
 public class GameView extends View {
@@ -93,7 +93,7 @@ public class GameView extends View {
     private float heat = 0f;
     private boolean overheated = false;
     private float bossLaserHitCd = 0f;
-    private float eggSpawnTimer = 1.5f;
+    private float boltSpawnTimer = 1.5f;
     private float rockSpawnTimer = 2.0f;
     private float satFireTimer = 0f;
     private int draggingPointerId = -1;
@@ -106,13 +106,13 @@ public class GameView extends View {
         int wep, pierceLeft;
         boolean fromSat;
     }
-    private static class Egg {
+    private static class PlasmaBolt {
         float x, y, vx, vy;
-        boolean red;
+        boolean charged;
     }
     private static class Pickup {
         float x, y, vx, vy, rot;
-        int kind;    // 0=drumstick, 1=weapon gift, 2=shield, 3=nuke, 4=key
+        int kind;    // 0=energy cell, 1=weapon cache, 2=shield, 3=nuke, 4=key
         int wepIdx;  // if kind==1
     }
     private static class Rock {
@@ -120,7 +120,7 @@ public class GameView extends View {
     }
     private static class Particle {
         float x, y, vx, vy, life, maxLife, size, rot, rotSpd;
-        int color, kind; // 0=spark, 1=feather, 2=ring, 3=smoke
+        int color, kind; // 0=spark, 1=energy shard, 2=ring, 3=smoke
     }
     private static class LightningArc {
         float x1, y1, x2, y2, life;
@@ -135,9 +135,9 @@ public class GameView extends View {
         float x, y, z, prevX, prevY;
     }
 
-    private final ArrayList<WaveFactory.Chicken> chickens = new ArrayList<>();
+    private final ArrayList<WaveFactory.Drone> drones = new ArrayList<>();
     private final ArrayList<Bullet> bullets = new ArrayList<>();
-    private final ArrayList<Egg> eggs = new ArrayList<>();
+    private final ArrayList<PlasmaBolt> enemyBolts = new ArrayList<>();
     private final ArrayList<Pickup> pickups = new ArrayList<>();
     private final ArrayList<Rock> rocks = new ArrayList<>();
     private final ArrayList<Particle> particles = new ArrayList<>();
@@ -241,7 +241,7 @@ public class GameView extends View {
         fireTimer = 0f;
         satFireTimer = 0f;
         bossLaserHitCd = 0f;
-        eggSpawnTimer = 1.6f;
+        boltSpawnTimer = 1.6f;
         rockSpawnTimer = 1.8f;
         newHighScore = false;
 
@@ -253,13 +253,13 @@ public class GameView extends View {
         draggingPointerId = -1;
 
         bullets.clear();
-        eggs.clear();
+        enemyBolts.clear();
         pickups.clear();
         rocks.clear();
         particles.clear();
         arcs.clear();
         texts.clear();
-        chickens.clear();
+        drones.clear();
         boss = null;
 
         state = STATE_PLAYING;
@@ -273,17 +273,17 @@ public class GameView extends View {
         bannerText = WaveFactory.getWaveBanner(curLvl, waveIdx);
         bannerDanger = WaveFactory.isBossWave(curLvl, waveIdx);
         bannerTimer = bannerDanger ? 2.4f : 1.75f;
-        eggs.clear();
+        enemyBolts.clear();
         rocks.clear();
 
         if (bannerDanger) {
             boss = WaveFactory.createBoss(curLvl);
             sound.playLevelMusic(curLvl, true);
             sound.vibrate(110);
-            sound.playCluck();
+            sound.playBoom(1.4f);
         } else {
             boss = null;
-            WaveFactory.populateWave(chickens, curLvl, waveIdx, rng);
+            WaveFactory.populateWave(drones, curLvl, waveIdx, rng);
             sound.playLevelMusic(curLvl, false);
         }
     }
@@ -298,20 +298,20 @@ public class GameView extends View {
         spawnRing(px, py, 0xFFFFFFFF, 560f, 0.55f);
         spawnRing(VW * 0.5f, VH * 0.45f, 0xFFFFD740, 480f, 0.65f);
 
-        eggs.clear();
+        enemyBolts.clear();
         rocks.clear();
-        for (WaveFactory.Chicken ch : chickens) {
-            killChickenRewards(ch, false);
+        for (WaveFactory.Drone ch : drones) {
+            killEnemyRewards(ch, false);
             spawnExplosion(ch.x, ch.y, 0xFFFFD54F, 8, ch.kind == 1 ? 0xFFF44336 : Color.WHITE);
         }
-        chickens.clear();
+        drones.clear();
 
         if (boss != null) {
             float dmg = getPlanePower(save.selPlane) * 26f + 450f;
-            if (boss.shellHp > 0f) {
-                boss.shellHp = 0f;
+            if (boss.armorHp > 0f) {
+                boss.armorHp = 0f;
                 spawnExplosion(boss.x, boss.y, 0xFFFFF8E1, 28, Color.WHITE);
-                spawnText(boss.x, boss.y - 60f, "انكسرت القشرة!", 0xFFFFD740, 34f);
+                spawnText(boss.x, boss.y - 60f, "تحطم الدرع!", 0xFFFFD740, 34f);
             } else {
                 boss.hp -= dmg;
                 boss.hitFlash = 0.25f;
@@ -396,7 +396,7 @@ public class GameView extends View {
                 heat = 100f;
                 overheated = true;
                 spawnText(px, py - 84f, "سخونة زائدة!", 0xFFFF5252, 28f);
-                sound.playEgg();
+                sound.playEnemyShot3D(px, py);
             }
         }
 
@@ -423,16 +423,16 @@ public class GameView extends View {
 
         updateBullets(dt);
         updateRocks(dt);
-        updateChickens(dt);
+        updateDrones(dt);
         updateBoss(dt);
-        updateEggs(dt);
+        updateEnemyBolts(dt);
         updatePickups(dt);
         updateParticles(dt);
         updateArcs(dt);
         updateTexts(dt);
 
         // Check wave completion
-        if (boss == null && chickens.isEmpty() && state == STATE_PLAYING) {
+        if (boss == null && drones.isEmpty() && state == STATE_PLAYING) {
             waveClearDelay += dt;
             if (waveClearDelay >= 0.75f) {
                 if (curWave + 1 < totalWaves) {
@@ -490,7 +490,7 @@ public class GameView extends View {
             if (b.wep == 5) { // Photon gentle flutter
                 b.x += (float) Math.sin(time * 22f + b.y * 0.03f) * 90f * dt;
             }
-            if (b.wep == 9) { // Spinning forks
+            if (b.wep == 9) { // Rotating rift spear.
                 b.rot += 540f * dt;
             }
             if (b.y < -80f || b.x < -60f || b.x > VW + 60f) {
@@ -499,11 +499,11 @@ public class GameView extends View {
             }
 
             boolean consumed = false;
-            // Check chickens
-            for (Iterator<WaveFactory.Chicken> ci = chickens.iterator(); ci.hasNext(); ) {
-                WaveFactory.Chicken ch = ci.next();
+            // Check drones
+            for (Iterator<WaveFactory.Drone> ci = drones.iterator(); ci.hasNext(); ) {
+                WaveFactory.Drone ch = ci.next();
                 if (Math.abs(b.x - ch.x) < 38f && Math.abs(b.y - ch.y) < 36f) {
-                    damageChicken(ch, ci, b.dmg, b.wep, b.x, b.y);
+                    damageEnemy(ch, ci, b.dmg, b.wep, b.x, b.y);
                     if (b.pierceLeft > 0) {
                         b.pierceLeft--;
                     } else {
@@ -519,7 +519,7 @@ public class GameView extends View {
 
             // Check boss
             if (boss != null && boss.y > 40f) {
-                float hitR = boss.shellHp > 0f ? 112f : 96f;
+                float hitR = boss.armorHp > 0f ? 112f : 96f;
                 if (Math.abs(b.x - boss.x) < hitR && Math.abs(b.y - boss.y) < hitR) {
                     damageBoss(b.dmg, b.x, b.y);
                     it.remove();
@@ -548,7 +548,7 @@ public class GameView extends View {
         }
     }
 
-    private void damageChicken(WaveFactory.Chicken ch, Iterator<WaveFactory.Chicken> ci,
+    private void damageEnemy(WaveFactory.Drone ch, Iterator<WaveFactory.Drone> ci,
                                float dmg, int wep, float hx, float hy) {
         if (ch.shielded) {
             dmg *= 0.45f;
@@ -558,11 +558,10 @@ public class GameView extends View {
         }
         ch.hp -= dmg;
         ch.hitFlash = 0.08f;
-        ch.squawkTimer = 0.24f;
         ch.recoilY = -10f;
         ch.recoilTilt = (rng.nextBoolean() ? 1f : -1f) * 16f;
         if (ch.hp > 0f) {
-            sound.playChickenHit3D(ch.x, ch.y, ch.kind);
+            sound.playEnemyHit3D(ch.x, ch.y, ch.kind);
             if (rng.nextInt(3) == 0 && particles.size() < 260) {
                 Particle ft = new Particle();
                 ft.x = hx; ft.y = hy;
@@ -578,10 +577,10 @@ public class GameView extends View {
         }
 
         // Chain lightning arcs to nearest neighbor!
-        if (WeaponSystem.isChainLightning(wep) && !chickens.isEmpty()) {
-            WaveFactory.Chicken best = null;
+        if (WeaponSystem.isChainLightning(wep) && !drones.isEmpty()) {
+            WaveFactory.Drone best = null;
             float bestD2 = 175f * 175f;
-            for (WaveFactory.Chicken other : chickens) {
+            for (WaveFactory.Drone other : drones) {
                 if (other == ch) continue;
                 float d2 = (other.x - ch.x) * (other.x - ch.x) + (other.y - ch.y) * (other.y - ch.y);
                 if (d2 < bestD2) {
@@ -604,7 +603,7 @@ public class GameView extends View {
         // Plasma splash damage
         if (WeaponSystem.isSplash(wep)) {
             spawnRing(hx, hy, 0xFFEA4CFF, 68f, 0.22f);
-            for (WaveFactory.Chicken other : chickens) {
+            for (WaveFactory.Drone other : drones) {
                 if (other == ch) continue;
                 float dx = other.x - hx, dy = other.y - hy;
                 if (dx * dx + dy * dy < 82f * 82f) {
@@ -615,7 +614,7 @@ public class GameView extends View {
         }
 
         if (ch.hp <= 0f) {
-            killChickenRewards(ch, true);
+            killEnemyRewards(ch, true);
             int fCol = ch.kind == 1 ? 0xFFFF8A80 : (ch.kind == 2 ? 0xFFB3E5FC :
                     (ch.kind == 3 ? 0xFFB9F6CA : (ch.kind == 5 ? 0xFFFFF59D : Color.WHITE)));
             spawnExplosion(ch.x, ch.y, 0xFFFFD740, 10, fCol);
@@ -623,7 +622,7 @@ public class GameView extends View {
         }
     }
 
-    private void killChickenRewards(WaveFactory.Chicken ch, boolean dropLoot) {
+    private void killEnemyRewards(WaveFactory.Drone ch, boolean dropLoot) {
         save.totalKills++;
         combo++;
         comboTimer = 2.4f;
@@ -640,13 +639,13 @@ public class GameView extends View {
         }
 
         if (dropLoot) {
-            sound.playCluck3D(ch.x, ch.y, ch.kind == 4 ? 1.3f : 1.0f);
+            sound.playEnemyHit3D(ch.x, ch.y, ch.kind);
             sound.playBoom3D(ch.x, ch.y, ch.kind == 4 ? 1.1f : 0.7f);
             shakeMag = Math.max(shakeMag, ch.kind >= 4 ? 9f : 4.5f);
 
             int roll = rng.nextInt(100);
             if (ch.kind == 5) {
-                // Golden chicken guarantees weapon gift or nuke or key!
+                // Rare high-value targets guarantee a useful cache or charge.
                 spawnPickup(ch.x, ch.y, roll < 55 ? 1 : (roll < 82 ? 4 : 3));
             } else if (roll < 16) {
                 spawnPickup(ch.x, ch.y, 1); // Weapon gift!
@@ -655,7 +654,7 @@ public class GameView extends View {
             } else if (roll < 24) {
                 spawnPickup(ch.x, ch.y, 3); // Nuke pickup
             } else if (roll < 62) {
-                spawnPickup(ch.x, ch.y, 0); // Delicious drumstick!
+                spawnPickup(ch.x, ch.y, 0); // Energy cell.
             }
         }
     }
@@ -663,22 +662,20 @@ public class GameView extends View {
     private void damageBoss(float dmg, float hx, float hy) {
         if (boss == null) return;
         boss.hitFlash = 0.06f;
-        boss.squawkTimer = 0.22f;
         boss.recoilY = -8f;
         boss.recoilTilt = (rng.nextBoolean() ? 1f : -1f) * 11f;
-        sound.playChickenHit3D(boss.x, boss.y, 99);
-        if (boss.shellHp > 0f) {
-            boss.shellHp -= dmg;
+        sound.playEnemyHit3D(boss.x, boss.y, 99);
+        if (boss.armorHp > 0f) {
+            boss.armorHp -= dmg;
             shakeMag = Math.max(shakeMag, 4f);
             spawnSpark(hx, hy, 0xFFFFF8E1, 4);
-            if (boss.shellHp <= 0f) {
-                boss.shellHp = 0f;
+            if (boss.armorHp <= 0f) {
+                boss.armorHp = 0f;
                 shakeMag = 24f;
                 sound.playBoom3D(boss.x, boss.y, 1.8f);
-                sound.playCluck3D(boss.x, boss.y, 2.8f);
                 spawnRing(boss.x, boss.y, 0xFFFFF3C4, 240f, 0.5f);
                 spawnExplosion(boss.x, boss.y, 0xFFFFF8E1, 30, Color.WHITE);
-                spawnText(boss.x, boss.y - 60f, "تحطمت القشرة!", 0xFFFFD740, 34f);
+                spawnText(boss.x, boss.y - 60f, "انكشف القلب!", 0xFFFFD740, 34f);
             }
             return;
         }
@@ -691,7 +688,7 @@ public class GameView extends View {
         if (!boss.enraged && boss.hp < boss.maxHp * 0.45f) {
             boss.enraged = true;
             shakeMag = 18f;
-            sound.playCluck3D(boss.x, boss.y, 2.9f);
+            sound.playPowerup3D(boss.x, boss.y);
             spawnText(boss.x, boss.y - 95f, "غضب الزعيم!", 0xFFFF1744, 34f);
         }
         if (boss.hp <= 0f) {
@@ -715,32 +712,31 @@ public class GameView extends View {
         for (int i = 0; i < 6; i++) {
             spawnPickup(bx + (rng.nextFloat() - 0.5f) * 120f, by + (rng.nextFloat() - 0.5f) * 60f, i == 0 ? 4 : 0);
         }
-        eggs.clear();
+        enemyBolts.clear();
         rocks.clear();
         waveClearDelay = 0f;
     }
 
-    private void updateChickens(float dt) {
-        if (chickens.isEmpty()) return;
+    private void updateDrones(float dt) {
+        if (drones.isEmpty()) return;
         int pattern = WaveFactory.pickPattern(curLvl, curWave);
         float swayX = (float) Math.sin(time * (1.2f + curLvl * 0.015f)) * 42f;
         float bob = (float) Math.sin(time * 2.1f) * 16f;
 
-        // Clear any stray dead chickens killed by splash/lightning
-        for (Iterator<WaveFactory.Chicken> it = chickens.iterator(); it.hasNext(); ) {
-            WaveFactory.Chicken ch = it.next();
+        // Clear any stray dead drones killed by splash/lightning
+        for (Iterator<WaveFactory.Drone> it = drones.iterator(); it.hasNext(); ) {
+            WaveFactory.Drone ch = it.next();
             if (ch.hp <= 0f) {
-                killChickenRewards(ch, true);
+                killEnemyRewards(ch, true);
                 spawnExplosion(ch.x, ch.y, 0xFFFFD740, 9, Color.WHITE);
                 it.remove();
             }
         }
-        if (chickens.isEmpty()) return;
+        if (drones.isEmpty()) return;
 
-        for (WaveFactory.Chicken ch : chickens) {
+        for (WaveFactory.Drone ch : drones) {
             ch.phase += dt * 1.15f;
             if (ch.hitFlash > 0f) ch.hitFlash -= dt;
-            if (ch.squawkTimer > 0f) ch.squawkTimer = Math.max(0f, ch.squawkTimer - dt);
             ch.recoilY *= (float) Math.pow(0.002, dt);
             ch.recoilTilt *= (float) Math.pow(0.002, dt);
 
@@ -790,7 +786,7 @@ public class GameView extends View {
                 ch.x = Math.max(48f, Math.min(VW - 48f, tx));
                 ch.y = ty;
 
-                // Green diver chickens occasionally swoop at player!
+                // Agile drones occasionally swoop at the player.
                 if (ch.kind == 3 && curLvl >= 3) {
                     ch.diveCooldown -= dt;
                     if (ch.diveCooldown <= 0f) {
@@ -805,7 +801,7 @@ public class GameView extends View {
                 }
             }
 
-            // Collide diving chicken with player
+            // Collide a diving drone with the player.
             if (Math.abs(ch.x - px) < 48f && Math.abs(ch.y - py) < 48f) {
                 hurtPlayer();
                 ch.diving = false;
@@ -814,15 +810,15 @@ public class GameView extends View {
             }
         }
 
-        // Egg laying cadence
-        eggSpawnTimer -= dt;
-        if (eggSpawnTimer <= 0f) {
+        // Enemy plasma cadence.
+        boltSpawnTimer -= dt;
+        if (boltSpawnTimer <= 0f) {
             float rate = Math.max(0.45f, 1.48f - curLvl * 0.011f);
-            eggSpawnTimer = rate;
-            WaveFactory.Chicken shooter = chickens.get(rng.nextInt(chickens.size()));
+            boltSpawnTimer = rate;
+            WaveFactory.Drone shooter = drones.get(rng.nextInt(drones.size()));
             if (shooter.enterT >= 0.9f && shooter.y > 40f && shooter.y < VH - 300f) {
-                boolean red = (shooter.kind == 1 && rng.nextInt(3) == 0);
-                spawnEgg(shooter.x, shooter.y + 30f, 0f, 220f + curLvl * 2.2f, red);
+                boolean charged = (shooter.kind == 1 && rng.nextInt(3) == 0);
+                spawnPlasmaBolt(shooter.x, shooter.y + 30f, 0f, 220f + curLvl * 2.2f, charged);
             }
         }
     }
@@ -831,7 +827,6 @@ public class GameView extends View {
         if (boss == null) return;
         boss.phase += dt * 1.4f;
         if (boss.hitFlash > 0f) boss.hitFlash -= dt;
-        if (boss.squawkTimer > 0f) boss.squawkTimer = Math.max(0f, boss.squawkTimer - dt);
         boss.recoilY *= (float) Math.pow(0.003, dt);
         boss.recoilTilt *= (float) Math.pow(0.003, dt);
 
@@ -861,7 +856,7 @@ public class GameView extends View {
             boss.shielded = false;
         }
 
-        // Laser beam cycle for Cyborg & Golden Boss
+        // Beam attack cycle for pulse and eclipse bosses.
         if (boss.type == 1 || boss.type == 3) {
             boss.laserCycle = (boss.laserCycle + dt) % 5.0f;
             if (boss.laserCycle > 3.3f && boss.laserCycle < 4.7f) {
@@ -872,7 +867,7 @@ public class GameView extends View {
             }
         }
 
-        // Spread egg volleys
+        // Spread plasma volleys.
         boss.attackTimer -= dt;
         if (boss.attackTimer <= 0f) {
             boss.attackTimer = boss.enraged ? 0.68f : 1.05f;
@@ -880,15 +875,15 @@ public class GameView extends View {
             for (int i = 0; i < shots; i++) {
                 float off = (i - (shots - 1) * 0.5f) * 58f;
                 float vx = (i - (shots - 1) * 0.5f) * (boss.enraged ? 62f : 25f);
-                boolean red = (boss.type == 0 || boss.type == 3) && (i == 0 || i == shots - 1);
-                spawnEgg(boss.x + off, boss.y + 82f, vx, 250f + curLvl * 2f, red);
+                boolean charged = (boss.type == 0 || boss.type == 3) && (i == 0 || i == shots - 1);
+                spawnPlasmaBolt(boss.x + off, boss.y + 82f, vx, 250f + curLvl * 2f, charged);
             }
         }
     }
 
     private void updateRocks(float dt) {
         int pattern = WaveFactory.pickPattern(curLvl, curWave);
-        if (pattern == 6 && boss == null && !chickens.isEmpty()) {
+        if (pattern == 6 && boss == null && !drones.isEmpty()) {
             rockSpawnTimer -= dt;
             if (rockSpawnTimer <= 0f) {
                 rockSpawnTimer = Math.max(0.65f, 1.35f - curLvl * 0.008f);
@@ -920,27 +915,27 @@ public class GameView extends View {
         }
     }
 
-    private void spawnEgg(float x, float y, float vx, float vy, boolean red) {
-        Egg e = new Egg();
-        e.x = x; e.y = y; e.vx = vx; e.vy = vy; e.red = red;
-        eggs.add(e);
-        sound.playEgg3D(x, y);
+    private void spawnPlasmaBolt(float x, float y, float vx, float vy, boolean charged) {
+        PlasmaBolt e = new PlasmaBolt();
+        e.x = x; e.y = y; e.vx = vx; e.vy = vy; e.charged = charged;
+        enemyBolts.add(e);
+        sound.playEnemyShot3D(x, y);
     }
 
-    private void updateEggs(float dt) {
-        for (Iterator<Egg> it = eggs.iterator(); it.hasNext(); ) {
-            Egg e = it.next();
+    private void updateEnemyBolts(float dt) {
+        for (Iterator<PlasmaBolt> it = enemyBolts.iterator(); it.hasNext(); ) {
+            PlasmaBolt e = it.next();
             e.vy += 320f * dt;
             e.x += e.vx * dt;
             e.y += e.vy * dt;
             if (Math.abs(e.x - px) < 38f && Math.abs(e.y - py) < 42f) {
-                spawnExplosion(e.x, e.y, e.red ? 0xFFFF3D3D : 0xFFFFF8E1, 10, Color.WHITE);
+                spawnExplosion(e.x, e.y, e.charged ? 0xFFFF3D3D : 0xFFFFF8E1, 10, Color.WHITE);
                 hurtPlayer();
                 it.remove();
                 continue;
             }
             if (e.y > VH + 20f) {
-                if (e.red && Math.abs(e.x - px) < 110f && py > VH - 280f) {
+                if (e.charged && Math.abs(e.x - px) < 110f && py > VH - 280f) {
                     spawnRing(e.x, VH - 25f, 0xFFFF3D3D, 110f, 0.35f);
                     hurtPlayer();
                 }
@@ -991,16 +986,16 @@ public class GameView extends View {
 
     private void collectPickup(Pickup pk) {
         sound.playPowerup3D(pk.x, pk.y);
-        if (pk.kind == 0) { // Drumstick!
+        if (pk.kind == 0) { // Energy cell.
             save.food++;
             addCoins(14);
             score += 90;
-            spawnText(pk.x, pk.y - 20f, "+15$", 0xFFFFCC70, 24f);
+            spawnText(pk.x, pk.y - 20f, "+14$", 0xFFFFCC70, 24f);
             if (save.food >= 25) {
                 save.food -= 25;
                 save.keys++;
                 save.nukes++;
-                spawnText(px, py - 90f, "مفتاح + نووي!", 0xFFFFD740, 32f);
+                spawnText(px, py - 90f, "مفتاح + شحنة!", 0xFFFFD740, 32f);
                 spawnRing(px, py, 0xFFFFD740, 120f, 0.45f);
             }
         } else if (pk.kind == 1) { // Weapon Gift Box!
@@ -1020,7 +1015,7 @@ public class GameView extends View {
             spawnText(px, py - 90f, "درع حماية!", 0xFF00E5FF, 30f);
         } else if (pk.kind == 3) { // Nuke
             save.nukes++;
-            spawnText(px, py - 90f, "قنبلة نووية +1", 0xFFFF5252, 30f);
+            spawnText(px, py - 90f, "شحنة انهيار +1", 0xFFFF5252, 30f);
         } else if (pk.kind == 4) { // Golden Key
             save.keys++;
             addCoins(50);
@@ -1098,11 +1093,11 @@ public class GameView extends View {
         }
     }
 
-    private void spawnExplosion(float x, float y, int sparkCol, int count, int featherCol) {
+    private void spawnExplosion(float x, float y, int sparkCol, int count, int shardCol) {
         spawnRing(x, y, sparkCol, 56f + count * 1.4f, 0.28f);
         spawnSpark(x, y, sparkCol, count);
-        int feathers = Math.min(8, Math.max(2, count / 2));
-        for (int i = 0; i < feathers; i++) {
+        int shards = Math.min(8, Math.max(2, count / 2));
+        for (int i = 0; i < shards; i++) {
             if (particles.size() > 280) break;
             Particle pt = new Particle();
             pt.x = x; pt.y = y;
@@ -1112,7 +1107,7 @@ public class GameView extends View {
             pt.life = pt.maxLife;
             pt.rot = rng.nextFloat() * 360f;
             pt.rotSpd = (rng.nextFloat() - 0.5f) * 420f;
-            pt.color = featherCol;
+            pt.color = shardCol;
             pt.kind = 1;
             particles.add(pt);
         }
@@ -1151,7 +1146,7 @@ public class GameView extends View {
             if (pt.kind == 0) {
                 pt.x += pt.vx * dt; pt.y += pt.vy * dt;
                 pt.vx *= 0.94f; pt.vy *= 0.94f;
-            } else if (pt.kind == 1) { // Feather drift & flutter
+            } else if (pt.kind == 1) { // Tumbling debris.
                 pt.x += pt.vx * dt + (float) Math.sin(time * 9f + pt.rot) * 45f * dt;
                 pt.y += pt.vy * dt;
                 pt.vy += 260f * dt;
@@ -1303,30 +1298,30 @@ public class GameView extends View {
             assets.drawAsteroid(c, rk.x, rk.y, rk.radius, rk.rot);
         }
 
-        // Chickens
-        for (WaveFactory.Chicken ch : chickens) {
+        // Enemy drones.
+        for (WaveFactory.Drone ch : drones) {
             float hpRatio = ch.maxHp > 0 ? Math.max(0f, ch.hp / ch.maxHp) : 1f;
-            float sq = Math.min(1f, ch.squawkTimer / 0.24f);
-            assets.drawChicken(c, ch.x, ch.y + ch.recoilY, 1.04f, ch.kind, ch.phase, hpRatio, ch.shielded, ch.hitFlash > 0f, sq, ch.recoilTilt, ch.diving);
+            assets.drawEnemyDrone(c, ch.x, ch.y + ch.recoilY, 1.04f, ch.kind, ch.phase,
+                    hpRatio, ch.shielded, ch.hitFlash > 0f, ch.recoilTilt, ch.diving);
         }
 
         // Boss
         if (boss != null) {
-            float shellRatio = boss.shellMax > 0f ? Math.max(0f, boss.shellHp / boss.shellMax) : 0f;
+            float armorRatio = boss.armorMax > 0f ? Math.max(0f, boss.armorHp / boss.armorMax) : 0f;
             float chargeRatio = (boss.laserCycle > 2.3f && boss.laserCycle <= 3.3f) ? (boss.laserCycle - 2.3f) :
                     (boss.laserCycle > 3.3f && boss.laserCycle < 4.7f ? 1f : 0f);
-            float bsq = Math.min(1f, boss.squawkTimer / 0.22f);
-            assets.drawBoss(c, boss.x, boss.y + boss.recoilY, boss.type, boss.phase, shellRatio, boss.shielded, boss.hitFlash > 0f, chargeRatio, bsq, boss.recoilTilt);
+            assets.drawBossCore(c, boss.x, boss.y + boss.recoilY, boss.type, boss.phase,
+                    armorRatio, boss.shielded, boss.hitFlash > 0f, chargeRatio);
         }
 
-        // Eggs
-        for (Egg e : eggs) {
-            assets.drawEgg(c, e.x, e.y, e.red, time);
+        // PlasmaBolts
+        for (PlasmaBolt e : enemyBolts) {
+            assets.drawPlasmaShard(c, e.x, e.y, e.charged, time);
         }
 
-        // Pickups (drumsticks, gifts, orbs)
+        // Pickups (energy cells, weapon caches, and power orbs).
         for (Pickup pk : pickups) {
-            if (pk.kind == 0) assets.drawDrumstick(c, pk.x, pk.y, pk.rot, 1.05f);
+            if (pk.kind == 0) assets.drawEnergyCell(c, pk.x, pk.y, pk.rot, 1.05f);
             else if (pk.kind == 1) assets.drawGiftBox(c, pk.x, pk.y, WeaponSystem.COLORS[pk.wepIdx], time, WeaponSystem.BADGES[pk.wepIdx]);
             else assets.drawPowerOrb(c, pk.x, pk.y, pk.kind - 2, time);
         }
@@ -1343,7 +1338,7 @@ public class GameView extends View {
             assets.drawShip(c, px, py, save.selPlane, bankAngle, 1.05f, time, shieldTimer > 0f, wepCol, playerHitFlash > 0f);
         }
 
-        // Particles & Feathers & Rings
+        // Particles, energy shards, and rings.
         for (Particle pt : particles) {
             float t = pt.life / pt.maxLife;
             if (pt.kind == 0) {
@@ -1352,7 +1347,7 @@ public class GameView extends View {
                 c.drawCircle(pt.x, pt.y, pt.size * t, p);
                 p.setAlpha(255);
             } else if (pt.kind == 1) {
-                assets.drawFeather(c, pt.x, pt.y, pt.rot, t, pt.color);
+                assets.drawEnergyShard(c, pt.x, pt.y, pt.rot, t, pt.color);
             } else if (pt.kind == 2) {
                 float rad = pt.size * (1f - t * 0.85f);
                 p.setStyle(Paint.Style.STROKE);
@@ -1437,7 +1432,7 @@ public class GameView extends View {
             p.setStrokeWidth(2f);
             c.drawPath(path, p);
             p.setStyle(Paint.Style.FILL);
-        } else if (b.wep == 4) { // Boron rail slug
+        } else if (b.wep == 4) { // Gravity rail slug.
             p.setColor(col);
             rf.set(-8, -28, 8, 22);
             c.drawRoundRect(rf, 7, 7, p);
@@ -1455,7 +1450,7 @@ public class GameView extends View {
             c.drawOval(-6, -26, 6, 16, p);
             p.setColor(Color.WHITE);
             c.drawOval(-3, -20, 3, 10, p);
-        } else if (b.wep == 7) { // Vulcan tracer
+        } else if (b.wep == 7) { // Rapid shard.
             p.setColor(col);
             rf.set(-4.5f, -18, 4.5f, 14);
             c.drawRoundRect(rf, 4, 4, p);
@@ -1466,14 +1461,20 @@ public class GameView extends View {
             c.drawCircle(0, 0, 13.5f, p);
             p.setColor(Color.WHITE);
             c.drawCircle(0, 0, 6.5f, p);
-        } else { // Utensil Poker fork!
+        } else { // Rift spear.
             c.rotate(b.rot);
-            p.setColor(0xFFE0E6EE);
-            c.drawRect(-2.5f, -6, 2.5f, 18, p);
-            c.drawRect(-8, -10, 8, -4, p);
-            c.drawRect(-8, -22, -5.5f, -9, p);
-            c.drawRect(-1.2f, -24, 1.2f, -9, p);
-            c.drawRect(5.5f, -22, 8, -9, p);
+            p.setColor(col);
+            path.reset();
+            path.moveTo(0f, -26f);
+            path.lineTo(7f, -5f);
+            path.lineTo(3f, 18f);
+            path.lineTo(0f, 24f);
+            path.lineTo(-3f, 18f);
+            path.lineTo(-7f, -5f);
+            path.close();
+            c.drawPath(path, p);
+            p.setColor(Color.WHITE);
+            c.drawRect(-1.5f, -17f, 1.5f, 12f, p);
         }
         c.restore();
     }
@@ -1549,14 +1550,14 @@ public class GameView extends View {
             float bx = 90f, by = 132f, bw = VW - 180f, bh = 22f;
             p.setColor(0xCC0D1633);
             c.drawRoundRect(bx - 4, by - 4, bx + bw + 4, by + bh + 4, 13, 13, p);
-            float ratio = boss.shellHp > 0f ? (boss.shellHp / boss.shellMax) : Math.max(0f, boss.hp / boss.maxHp);
-            p.setColor(boss.shellHp > 0f ? 0xFFFFF8E1 : (boss.shielded ? 0xFF40C4FF : (boss.enraged ? 0xFFFF1744 : 0xFF00E676)));
+            float ratio = boss.armorHp > 0f ? (boss.armorHp / boss.armorMax) : Math.max(0f, boss.hp / boss.maxHp);
+            p.setColor(boss.armorHp > 0f ? 0xFFFFF8E1 : (boss.shielded ? 0xFF40C4FF : (boss.enraged ? 0xFFFF1744 : 0xFF00E676)));
             c.drawRoundRect(bx, by, bx + bw * ratio, by + bh, 10, 10, p);
             p.setTextAlign(Paint.Align.CENTER);
             p.setColor(Color.WHITE);
             p.setTextSize(20f);
             p.setFakeBoldText(true);
-            c.drawText(boss.name + (boss.shellHp > 0f ? " (القشرة)" : ""), VW * 0.5f, by + bh + 24f, p);
+            c.drawText(boss.name + (boss.armorHp > 0f ? " (الدرع)" : ""), VW * 0.5f, by + bh + 24f, p);
             p.setFakeBoldText(false);
         }
 
@@ -1599,30 +1600,31 @@ public class GameView extends View {
             p.setTextSize(28f);
             c.drawText("🚀", nx, ny - 2f, p);
             p.setTextSize(20f);
-            c.drawText("نووي " + save.nukes, nx, ny + 26f, p);
+            c.drawText("انهيار " + save.nukes, nx, ny + 26f, p);
             p.setFakeBoldText(false);
         }
 
-        // Bottom-right Food / Keys / Satellites pill
+        // Bottom-right Energy / Keys / Satellites pill.
         p.setColor(0x99081128);
         c.drawRoundRect(VW - 220f, VH - 92f, VW - 18f, VH - 26f, 20, 20, p);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTextSize(20f);
         p.setFakeBoldText(true);
         p.setColor(0xFFFFD54F);
-        c.drawText("🍗 " + save.food + "/25  🔑 " + save.keys, VW - 119f, VH - 62f, p);
+        c.drawText("⚡ " + save.food + "/25  🔑 " + save.keys, VW - 119f, VH - 62f, p);
         p.setColor(0xFF80D8FF);
         c.drawText("🛰️ " + save.satellites + "/4  •  " + save.coins + "$", VW - 119f, VH - 36f, p);
         p.setFakeBoldText(false);
     }
 
     private void drawMenuScreen(Canvas c) {
-        // Decorative orbiting chickens & cruising hero ship
+        // Decorative orbiting drones and the selected fighter.
         for (int i = 0; i < 4; i++) {
             float ang = time * 0.7f + i * 1.57f;
             float cx = VW * 0.5f + (float) Math.cos(ang) * 230f;
             float cy = 240f + (float) Math.sin(ang) * 48f;
-            assets.drawChicken(c, cx, cy, 0.85f, i % 3, time + i, 1f, false, false);
+            assets.drawEnemyDrone(c, cx, cy, 0.85f, i % 3, time + i, 1f,
+                    false, false, 0f, false);
         }
         assets.drawShip(c, px, py, save.selPlane, bankAngle, 1.25f, time, false,
                 WeaponSystem.COLORS[save.activeWeapon], false);
@@ -1633,13 +1635,13 @@ public class GameView extends View {
         assets.drawGlow(c, assets.glowGold, VW * 0.5f, 155f, 170f, 70);
         p.setTextSize(78f);
         p.setColor(0xFF3E1800);
-        c.drawText("حرب الفراخ", VW * 0.5f + 4, 175f, p);
+        c.drawText("حراس السديم", VW * 0.5f + 4, 175f, p);
         p.setColor(0xFFFFEA00);
-        c.drawText("حرب الفراخ", VW * 0.5f, 170f, p);
+        c.drawText("حراس السديم", VW * 0.5f, 170f, p);
 
         p.setTextSize(28f);
         p.setColor(0xFF80F5FF);
-        c.drawText("إصدار المجرة المطور v13.5 • GeoAMR", VW * 0.5f, 218f, p);
+        c.drawText("حملة حماة المدار • الإصدار 14.0", VW * 0.5f, 218f, p);
 
         // Stats pill
         p.setColor(0xAA0A1635);
@@ -1736,7 +1738,7 @@ public class GameView extends View {
         c.drawText("المتجر والترقية", VW * 0.5f, 68f, p);
         p.setColor(0xFF80F5FF);
         p.setTextSize(24f);
-        c.drawText(save.coins + "$  |  🚀 نووي: " + save.nukes + "  |  🔑 مفاتيح: " + save.keys + "  |  🛰️ " + save.satellites + "/4", VW * 0.5f, 108f, p);
+        c.drawText(save.coins + "$  |  🚀 شحنات: " + save.nukes + "  |  🔑 مفاتيح: " + save.keys + "  |  🛰️ " + save.satellites + "/4", VW * 0.5f, 108f, p);
 
         // 3 Tabs
         drawTabButton(c, 36f, 130f, 248f, 190f, "الطائرات", shopTab == 0);
@@ -1821,7 +1823,7 @@ public class GameView extends View {
             p.setColor(0xFFE0F7FA);
             p.setTextSize(19f);
             String trait = WeaponSystem.isPiercing(i) ? "خارق للدروع" :
-                    (WeaponSystem.isChainLightning(i) ? "برق متسلسل بين الفراخ" :
+                    (WeaponSystem.isChainLightning(i) ? "قوس يتسلسل بين الأهداف" :
                             (WeaponSystem.isSplash(i) ? "انفجار واسع" : "نيران سريعة متطورة"));
             c.drawText(trait, 168f, by + 8f, p);
             p.setColor(eq ? 0xFF00E676 : (owned ? 0xFF80D8FF : 0xFFFFD740));
@@ -1839,11 +1841,11 @@ public class GameView extends View {
     }
 
     private void drawGearShop(Canvas c) {
-        drawGearCard(c, 310f, "🚀 قنبلة نووية (+1)", "تمسح الشاشة بالكامل وتدمر قشرة الزعيم!", "شراء 180$", save.coins >= 180, 0xFFFF5252);
+        drawGearCard(c, 310f, "🚀 شحنة انهيار (+1)", "تزيل موجة الأعداء وتضعف درع الزعيم!", "شراء 180$", save.coins >= 180, 0xFFFF5252);
         drawGearCard(c, 505f, "🛰️ قمر صناعي مرافق", "يطلق نيران متزامنة مع سلاحك (" + save.satellites + "/4)",
                 save.satellites >= 4 ? "مكتمل" : "شراء " + (450 + save.satellites * 400) + "$",
                 save.satellites < 4 && save.coins >= (450 + save.satellites * 400), 0xFF00E5FF);
-        drawGearCard(c, 700f, "🔑 صندوق المفاتيح (1 مفتاح)", "احصل على +120$ و +1 قنبلة نووية فوراً!",
+        drawGearCard(c, 700f, "🔑 صندوق المفاتيح (1 مفتاح)", "احصل على +120$ و +1 شحنة انهيار فوراً!",
                 save.keys >= 1 ? "استبدال" : "تحتاج مفتاح", save.keys >= 1, 0xFFFFD740);
     }
 
