@@ -26,7 +26,6 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > mykey.jks
           fi
       - name: Build release APK
-        if: ${{ secrets.KEYSTORE_PASSWORD != '' && secrets.KEYSTORE_ALIAS != '' && secrets.KEY_PASSWORD != '' }}
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
