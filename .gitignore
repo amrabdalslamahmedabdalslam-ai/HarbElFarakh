@@ -2,3 +2,4 @@ build/
 android.jar
 mykey.jks
 .gradle/
+local.properties

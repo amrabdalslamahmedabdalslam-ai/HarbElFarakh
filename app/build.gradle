@@ -24,18 +24,30 @@ android {
     }
 
     signingConfigs {
-        release {
-            storeFile file("../mykey.jks")
-            storePassword "123456"
-            keyAlias "geoamr"
-            keyPassword "123456"
+        def releaseStoreFile = rootProject.file("mykey.jks")
+        def releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD")
+        def releaseKeyAlias = System.getenv("KEYSTORE_ALIAS") ?: findProperty("KEYSTORE_ALIAS")
+        def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD")
+
+        if (releaseStoreFile.exists()
+                && releaseStorePassword
+                && releaseKeyAlias
+                && releaseKeyPassword) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (signingConfigs.findByName("release") != null) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
