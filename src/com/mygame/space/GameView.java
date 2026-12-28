@@ -25,6 +25,27 @@ import java.util.Random;
  * coordinate space, delta-time physics, layered glow VFX, and crisp Arabic UI.
  */
 public class GameView extends View {
+    static {
+        System.loadLibrary("native-lib");
+    }
+    public native float nativeStep(float dt);
+    public native void nativeCreate();
+    public native void nativeDestroy();
+    public native void nativeSpawnExplosion(float x, float y, int color, int particleCount, int kind);
+    public native void nativeSpawnText(float x, float y, String text, int color, float size);
+    public native void nativeClearEntities();
+    public native void nativeAddBullet(float x, float y, float vx, float vy, float dmg, int wep, int pierceLeft, boolean fromSat);
+    public native void nativeAddEgg(float x, float y, float vx, float vy, boolean red);
+    public native void nativeAddPickup(float x, float y, float vx, float vy, int kind, int wepIdx);
+    public native void nativeAddRock(float x, float y, float vx, float vy, float radius, float rot, float rotSpeed, float hp);
+    public native void nativeAddParticle(float x, float y, float vx, float vy, float life, float maxLife, float size, int color, int kind);
+    public native void nativeAddLightningArc(float x1, float y1, float x2, float y2, float life, int color);
+    public native void nativeAddFloatingText(float x, float y, float vy, float life, float maxLife, float size, int color, String text);
+    public native void nativeAddStar(float x, float y, float z, float prevX, float prevY);
+    public native void nativeAddChicken(float x, float y, float vx, float vy, float hp, int kind, boolean shielded, float hitFlash, float squawkTimer, float recoilY, float recoilTilt, boolean diving, float diveVx, float diveVy, float diveCooldown);
+    public native void nativeFireWeapon(int wep, int wepLvl, float px, float py, float planeBonusPower);
+    public native void nativeSyncChickens(Object[] chickenArray);
+    }
     public static final float VW = WaveFactory.VW; // 720
     public static final float VH = WaveFactory.VH; // 1280
 
@@ -284,6 +305,24 @@ public class GameView extends View {
         } else {
             boss = null;
             WaveFactory.populateWave(chickens, curLvl, waveIdx, rng);
+\
+            // Sync chickens to C++ for authoritative state
+            for (int i = 0; i < chickens.size(); i++) {
+                WaveFactory.Chicken ch = chickens.get(i);
+                nativeAddChicken(
+                    ch.x, ch.y,
+                    ch.vx, ch.vy,
+                    ch.hp, ch.kind,
+                    ch.shielded,
+                    ch.hitFlash,
+                    ch.squawkTimer,
+                    ch.recoilY,
+                    ch.recoilTilt,
+                    ch.diving,
+                    ch.diveVx, ch.diveVy,
+                    ch.diveCooldown
+                );
+            }
             sound.playLevelMusic(curLvl, false);
         }
     }

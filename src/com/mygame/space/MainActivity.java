@@ -76,7 +76,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (gameView != null) gameView.pauseLoop();
+        if (gameView != null) {
+            gameView.pauseLoop();
+            gameView.nativeDestroy();
+        }
         if (soundManager != null) soundManager.release();
     }
 }
