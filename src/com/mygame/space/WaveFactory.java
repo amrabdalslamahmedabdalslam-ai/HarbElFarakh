@@ -13,6 +13,7 @@ public class WaveFactory {
 
     public static class Chicken {
         public float x, y;          // current render position
+        public float vx, vy;        // native simulation velocity
         public float homeX, homeY;  // formation anchor position
         public float startX, startY;// fly-in origin
         public float enterT;        // 0..1 entry animation progress
