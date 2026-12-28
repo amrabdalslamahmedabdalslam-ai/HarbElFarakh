@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.4.1)
-project(harbelfarakh NATIVE)
+project(harbelfarakh LANGUAGES CXX)
 
 # C++ source files
 add_library( native-lib
