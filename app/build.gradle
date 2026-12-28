@@ -3,6 +3,13 @@ plugins {
 }
 
 android {
+    // Native C++ bridge for hybrid Java‑C++ architecture
+    externalNativeBuild {
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            cppFlags '-std=c++17 -fexceptions'
+        }
+    }
     namespace 'com.mygame.space'
     compileSdk 34
 
