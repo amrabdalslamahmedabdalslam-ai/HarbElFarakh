@@ -10,45 +10,46 @@ android {
             cppFlags '-std=c++17 -fexceptions'
         }
     }
-    namespace 'com.mygame.space'
-    compileSdk 34
-
-    defaultConfig {
-        applicationId "com.mygame.space"
-        minSdk 21
-        targetSdk 34
-        versionCode 135
-        versionName "13.5"
-    }
-
-    sourceSets {
-        main {
-            manifest.srcFile '../AndroidManifest.xml'
-            java.srcDirs = ['../src']
-            res.srcDirs = ['../res']
-            assets.srcDirs = ['../assets']
+    android {
+        namespace 'com.mygame.space'
+        compileSdk 34
+        
+        defaultConfig {
+            applicationId "com.mygame.space"
+            minSdk 21
+            targetSdk 34
+            versionCode 135
+            versionName "13.5"
         }
-    }
-
-    signingConfigs {
-        def releaseStoreFile = rootProject.file("mykey.jks")
-        def releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD")
-        def releaseKeyAlias = System.getenv("KEYSTORE_ALIAS") ?: findProperty("KEYSTORE_ALIAS")
-        def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD")
-
-        if (releaseStoreFile.exists()
-                && releaseStorePassword
-                && releaseKeyAlias
-                && releaseKeyPassword) {
-            release {
-                storeFile releaseStoreFile
-                storePassword releaseStorePassword
-                keyAlias releaseKeyAlias
-                keyPassword releaseKeyPassword
+        
+        sourceSets {
+            main {
+                manifest.srcFile '../AndroidManifest.xml'
+                java.srcDirs = ['../src']
+                res.srcDirs = ['../res']
+                assets.srcDirs = ['../assets']
             }
         }
+    
+        signingConfigs {
+            def releaseStoreFile = rootProject.file("mykey.jks")
+            def releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD") ?: "default"
+            def releaseKeyAlias = System.getenv("KEYSTORE_ALIAS") ?: findProperty("KEYSTORE_ALIAS") ?: "default"
+            def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD") ?: "default"
+            
+            if (releaseStoreFile.exists()
+                    && releaseStorePassword
+                    && releaseKeyAlias
+                    && releaseKeyPassword) {
+                release {
+                    storeFile releaseStoreFile
+                    storePassword releaseStorePassword
+                    keyAlias releaseKeyAlias
+                    keyPassword releaseKeyPassword
+                }
+            }
     }
-
+    
     buildTypes {
         release {
             minifyEnabled false
@@ -58,3 +59,5 @@ android {
         }
     }
 }
+PYEOF
+Write result: app/build.gradle
