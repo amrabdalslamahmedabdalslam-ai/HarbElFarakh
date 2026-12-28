@@ -3,53 +3,61 @@ plugins {
 }
 
 android {
-    // Native C++ bridge for hybrid Java‑C++ architecture
+    namespace 'com.mygame.space'
+    compileSdk 34
+    ndkVersion '25.2.9519653'
+
     externalNativeBuild {
         cmake {
             path 'src/main/cpp/CMakeLists.txt'
-            cppFlags '-std=c++17 -fexceptions'
         }
     }
-    android {
-        namespace 'com.mygame.space'
-        compileSdk 34
-        
-        defaultConfig {
-            applicationId "com.mygame.space"
-            minSdk 21
-            targetSdk 34
-            versionCode 135
-            versionName "13.5"
-        }
-        
-        sourceSets {
-            main {
-                manifest.srcFile '../AndroidManifest.xml'
-                java.srcDirs = ['../src']
-                res.srcDirs = ['../res']
-                assets.srcDirs = ['../assets']
+
+    defaultConfig {
+        applicationId "com.mygame.space"
+        minSdk 21
+        targetSdk 34
+        versionCode 135
+        versionName "13.5"
+        externalNativeBuild {
+            cmake {
+                cppFlags '-std=c++17 -fexceptions'
+                arguments '-DANDROID_STL=c++_shared'
             }
         }
-    
-        signingConfigs {
-            def releaseStoreFile = rootProject.file("mykey.jks")
-            def releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD") ?: "default"
-            def releaseKeyAlias = System.getenv("KEYSTORE_ALIAS") ?: findProperty("KEYSTORE_ALIAS") ?: "default"
-            def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD") ?: "default"
-            
-            if (releaseStoreFile.exists()
-                    && releaseStorePassword
-                    && releaseKeyAlias
-                    && releaseKeyPassword) {
-                release {
-                    storeFile releaseStoreFile
-                    storePassword releaseStorePassword
-                    keyAlias releaseKeyAlias
-                    keyPassword releaseKeyPassword
-                }
-            }
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
     }
-    
+
+    sourceSets {
+        main {
+            manifest.srcFile '../AndroidManifest.xml'
+            java.srcDirs = ['../src']
+            res.srcDirs = ['../res']
+            assets.srcDirs = ['../assets']
+        }
+    }
+
+    signingConfigs {
+        def releaseStoreFile = rootProject.file("mykey.jks")
+        def releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD") ?: "default"
+        def releaseKeyAlias = System.getenv("KEYSTORE_ALIAS") ?: findProperty("KEYSTORE_ALIAS") ?: "default"
+        def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD") ?: "default"
+
+        if (releaseStoreFile.exists()
+                && releaseStorePassword
+                && releaseKeyAlias
+                && releaseKeyPassword) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -59,5 +67,3 @@ android {
         }
     }
 }
-PYEOF
-Write result: app/build.gradle

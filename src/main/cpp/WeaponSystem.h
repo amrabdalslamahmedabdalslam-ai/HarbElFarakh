@@ -29,23 +29,11 @@ inline float mathMin(float a, float b) { return a < b ? a : b; }
 inline float mathAbs(float v) { return v < 0 ? -v : v; }
 inline float mathRandom() { return (float)rand() / RAND_MAX; }
 
-// Weapon definitions (matching Java WeaponSystem)
-const std::vector<WeaponDef> WEAPONS = {
-    {"الأيون", "I", 0xFFFF3B5C, 0.145f, 1.75f, 1.00f, 1150f, 0, 12, 1, true, false, false, false},
-    {"النيوترون", "N", 0xFF2BFF6B, 0.125f, 1.85f, 1.05f, 1380f, 350, 12, 1, false, false, false, false},
-    {"الليزر", "L", 0xFFFF0055, 0.175f, 2.55f, 1.25f, 1650f, 650, 12, 1, true, false, false, true},
-    {"قلاية البرق", "⚡", 0xFF33D6FF, 0.155f, 2.60f, 1.35f, 1500f, 1100, 12, 1, false, true, true, false},
-    {"البورون", "B", 0xFF00FFB3, 0.21f, 3.05f, 1.65f, 1500f, 1600, 12, 1, false, false, true, false},
-    {"الفوتونات", "P", 0xFFFFAE00, 0.16f, 2.15f, 1.15f, 1060f, 2200, 12, 2, false, false, false, false},
-    {"البوزيترون", "S", 0xFF66F7FF, 0.115f, 1.95f, 1.08f, 1450f, 2900, 12, 1, false, false, false, false},
-    {"فولكان", "V", 0xFFFFE135, 0.095f, 1.50f, 0.90f, 1420f, 3700, 12, 2, false, false, false, false},
-    {"البلازما", "Ø", 0xFFEA4CFF, 0.22f, 3.15f, 1.85f, 920f, 4800, 12, 1, false, true, false, false},
-    {"شوكة الأواني", "Ψ", 0xFFFFD700, 0.165f, 2.10f, 1.40f, 1180f, 6200, 100, 1, false, false, false, false}
-};
-
 // Weapon system class
 class WeaponSystem {
 public:
+    static const std::vector<WeaponDef> WEAPONS;
+
     // Get weapon definition by index (with bounds checking)
     static const WeaponDef& getWeaponDef(int wepIdx);
 

@@ -9,16 +9,16 @@ WeaponSystem weaponSystem;
 
 // Weapon definitions - match Java WeaponSystem exactly
 const std::vector<WeaponDef> WeaponSystem::WEAPONS = {
-    {"الأيون", "I", 0xFFFF3B5C, 0.145f, 1.75f, 1.00f, 1150f, 0, 12, 1, true, false, false, false},
-    {"النيوترون", "N", 0xFF2BFF6B, 0.125f, 1.85f, 1.05f, 1380f, 350, 12, 1, false, false, false, false},
-    {"الليزر", "L", 0xFFFF0055, 0.175f, 2.55f, 1.25f, 1650f, 650, 12, 1, true, false, false, true},
-    {"قلاية البرق", "⚡", 0xFF33D6FF, 0.155f, 2.60f, 1.35f, 1500f, 1100, 12, 1, false, true, true, false},
-    {"البورون", "B", 0xFF00FFB3, 0.21f, 3.05f, 1.65f, 1500f, 1600, 12, 1, false, false, true, false},
-    {"الفوتونات", "P", 0xFFFFAE00, 0.16f, 2.15f, 1.15f, 1060f, 2200, 12, 2, false, false, false, false},
-    {"البوزيترون", "S", 0xFF66F7FF, 0.115f, 1.95f, 1.08f, 1450f, 2900, 12, 1, false, false, false, false},
-    {"فولكان", "V", 0xFFFFE135, 0.095f, 1.50f, 0.90f, 1420f, 3700, 12, 2, false, false, false, false},
-    {"البلازما", "Ø", 0xFFEA4CFF, 0.22f, 3.15f, 1.85f, 920f, 4800, 12, 1, false, true, false, false},
-    {"شوكة الأواني", "Ψ", 0xFFFFD700, 0.165f, 2.10f, 1.40f, 1180f, 6200, 100, 1, false, false, false, false}
+    {"الأيون", "I", static_cast<int>(0xFFFF3B5Cu), 0.145f, 1.75f, 1.00f, 1150.0f, 0, 12, 1, true, false, false, false},
+    {"النيوترون", "N", static_cast<int>(0xFF2BFF6Bu), 0.125f, 1.85f, 1.05f, 1380.0f, 350, 12, 1, false, false, false, false},
+    {"الليزر", "L", static_cast<int>(0xFFFF0055u), 0.175f, 2.55f, 1.25f, 1650.0f, 650, 12, 1, true, false, false, true},
+    {"قلاية البرق", "⚡", static_cast<int>(0xFF33D6FFu), 0.155f, 2.60f, 1.35f, 1500.0f, 1100, 12, 1, false, true, true, false},
+    {"البورون", "B", static_cast<int>(0xFF00FFB3u), 0.21f, 3.05f, 1.65f, 1500.0f, 1600, 12, 1, false, false, true, false},
+    {"الفوتونات", "P", static_cast<int>(0xFFFFAE00u), 0.16f, 2.15f, 1.15f, 1060.0f, 2200, 12, 2, false, false, false, false},
+    {"البوزيترون", "S", static_cast<int>(0xFF66F7FFu), 0.115f, 1.95f, 1.08f, 1450.0f, 2900, 12, 1, false, false, false, false},
+    {"فولكان", "V", static_cast<int>(0xFFFFE135u), 0.095f, 1.50f, 0.90f, 1420.0f, 3700, 12, 2, false, false, false, false},
+    {"البلازما", "Ø", static_cast<int>(0xFFEA4CFFu), 0.22f, 3.15f, 1.85f, 920.0f, 4800, 12, 1, false, true, false, false},
+    {"شوكة الأواني", "Ψ", static_cast<int>(0xFFFFD700u), 0.165f, 2.10f, 1.40f, 1180.0f, 6200, 100, 1, false, false, false, false}
 };
 
 // Get weapon definition by index (with bounds checking)
@@ -138,18 +138,18 @@ void WeaponSystem::addWeaponBullet(int wep, int wepLvl, float px, float py, floa
     // Calculate spread
     for (int i = 0; i < count; i++) {
         float spread = i - (count - 1) * 0.5f;
-        float spreadPx = (wep == 7) ? 14f : (wep == 8 ? 22f : 18f);
+        float spreadPx = (wep == 7) ? 14.0f : (wep == 8 ? 22.0f : 18.0f);
         Bullet b;
         b.x = px + spread * spreadPx;
-        b.y = py - 56f + mathAbs(spread) * 6f; // Math.abs for float
+        b.y = py - 56.0f + mathAbs(spread) * 6.0f; // Math.abs for float
         if (wep == 0 || wep == 7) {
-            b.vx = spread * (wep == 7 ? 110f : 65f);
+            b.vx = spread * (wep == 7 ? 110.0f : 65.0f);
         } else if (wep == 5) {
-            b.vx = spread * 95f;
+            b.vx = spread * 95.0f;
         } else if (wep == 6) {
-            b.vx = spread * 35f;
+            b.vx = spread * 35.0f;
         } else {
-            b.vx = spread * 28f;
+            b.vx = spread * 28.0f;
         }
         b.vy = -speed;
         b.dmg = dmg;
@@ -158,7 +158,7 @@ void WeaponSystem::addWeaponBullet(int wep, int wepLvl, float px, float py, floa
         if (wep == 9) {
             b.rot = (float)(rand() % 360); // Random rotation
         } else {
-            b.rot = 0f;
+            b.rot = 0.0f;
         }
         b.fromSat = false;
         bullets.push_back(b);

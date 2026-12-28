@@ -295,7 +295,7 @@ void addChicken(float x, float y, float vx, float vy, float hp, int kind, bool s
     ch.hp = hp;
     ch.kind = kind;
     ch.shielded = shielded;
-    ch.shieldTimer = 0f;
+    ch.shieldTimer = 0.0f;
     ch.hitFlash = hitFlash;
     ch.squawkTimer = squawkTimer;
     ch.recoilY = recoilY;

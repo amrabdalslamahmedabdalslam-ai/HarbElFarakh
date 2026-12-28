@@ -2,6 +2,8 @@
 #include "EntityManager.h"
 #include "Physics.h"
 #include "Collision.h"
+#include "WeaponSystem.h"
+#include <cstring>
 
 // JNI global reference to GameView (for calling back if needed)
 static jobject g_gameViewObj = nullptr;
@@ -244,8 +246,10 @@ Java_com_mygame_space_GameView_nativeAddChicken(JNIEnv *env, jobject thiz, jfloa
     ch.vx = static_cast<float>(vx);
     ch.vy = static_cast<float>(vy);
     ch.hp = static_cast<float>(hp);
+    ch.maxHp = static_cast<float>(hp);
     ch.kind = static_cast<int>(kind);
     ch.shielded = static_cast<bool>(shielded);
+    ch.shieldTimer = 0.0f;
     ch.hitFlash = static_cast<float>(hitFlash);
     ch.squawkTimer = static_cast<float>(squawkTimer);
     ch.recoilY = static_cast<float>(recoilY);

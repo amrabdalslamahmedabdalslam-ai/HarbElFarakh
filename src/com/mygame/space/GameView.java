@@ -45,7 +45,6 @@ public class GameView extends View {
     public native void nativeAddChicken(float x, float y, float vx, float vy, float hp, int kind, boolean shielded, float hitFlash, float squawkTimer, float recoilY, float recoilTilt, boolean diving, float diveVx, float diveVy, float diveCooldown);
     public native void nativeFireWeapon(int wep, int wepLvl, float px, float py, float planeBonusPower);
     public native void nativeSyncChickens(Object[] chickenArray);
-    }
     public static final float VW = WaveFactory.VW; // 720
     public static final float VH = WaveFactory.VH; // 1280
 
@@ -187,6 +186,7 @@ public class GameView extends View {
         blueBtnGrad = new LinearGradient(0, 0, 0, 80, 0xFF40C4FF, 0xFF0277BD, Shader.TileMode.CLAMP);
         redBtnGrad = new LinearGradient(0, 0, 0, 80, 0xFFFF5252, 0xFFC62828, Shader.TileMode.CLAMP);
         panelGrad = new LinearGradient(0, 0, 0, 260, 0xDD111C3D, 0xDD0A1026, Shader.TileMode.CLAMP);
+        nativeCreate();
 
         for (int i = 0; i < 85; i++) {
             Star s = new Star();
@@ -208,6 +208,7 @@ public class GameView extends View {
             lastNano = now;
             if (dt < 0f) dt = 0.016f;
             if (dt > 0.05f) dt = 0.05f;
+            nativeStep(dt);
             update(dt);
             invalidate();
             postOnAnimation(this);
@@ -296,6 +297,7 @@ public class GameView extends View {
         bannerTimer = bannerDanger ? 2.4f : 1.75f;
         eggs.clear();
         rocks.clear();
+        nativeClearEntities();
 
         if (bannerDanger) {
             boss = WaveFactory.createBoss(curLvl);
@@ -305,7 +307,6 @@ public class GameView extends View {
         } else {
             boss = null;
             WaveFactory.populateWave(chickens, curLvl, waveIdx, rng);
-\
             // Sync chickens to C++ for authoritative state
             for (int i = 0; i < chickens.size(); i++) {
                 WaveFactory.Chicken ch = chickens.get(i);
@@ -517,6 +518,7 @@ public class GameView extends View {
             b.pierceLeft = pierce ? 2 : 0;
             b.rot = (wep == 9) ? rng.nextFloat() * 360f : 0f;
             bullets.add(b);
+            nativeAddBullet(b.x, b.y, b.vx, b.vy, b.dmg, b.wep, b.pierceLeft, b.fromSat);
         }
         sound.playLaser3D(wep, px);
     }

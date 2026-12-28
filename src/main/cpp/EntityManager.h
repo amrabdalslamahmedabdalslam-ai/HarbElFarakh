@@ -3,7 +3,50 @@
 
 #include <vector>
 #include <string>
-#include "WeaponSystem.h"
+
+constexpr float VW = 720.0f;
+constexpr float VH = 1280.0f;
+
+struct Bullet {
+    float x, y, vx, vy, dmg, rot;
+    int wep, pierceLeft;
+    bool fromSat;
+};
+
+struct Egg {
+    float x, y, vx, vy;
+    bool red;
+};
+
+struct Pickup {
+    float x, y, vx, vy, rot;
+    int kind;
+    int wepIdx;
+};
+
+struct Rock {
+    float x, y, vx, vy, radius, rot, rotSpeed, hp;
+};
+
+struct Particle {
+    float x, y, vx, vy, life, maxLife, size, rot, rotSpd;
+    int color, kind;
+};
+
+struct LightningArc {
+    float x1, y1, x2, y2, life;
+    int color;
+};
+
+struct FloatingText {
+    float x, y, vy, life, maxLife, size;
+    int color;
+    char text[32];
+};
+
+struct Star {
+    float x, y, z, prevX, prevY;
+};
 
 struct Chicken {
     float x, y;           // current render position
@@ -34,6 +77,10 @@ extern std::vector<Chicken>     chickens;
 
 // Core update functions
 void updateEntities(float dt);
+void clearAllEntities();
+void spawnExplosion(float x, float y, int color, int particleCount, int kind);
+void spawnRing(float cx, float cy, int color, float radius, float duration);
+void spawnText(float x, float y, const char* text, int color, float size);
 
 // Check collisions between entities.
 // Currently supports bullet-chicken and player-chicken checks.
