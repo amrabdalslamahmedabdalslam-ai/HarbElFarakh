@@ -41,9 +41,9 @@ android {
 
     signingConfigs {
         def releaseStoreFile = rootProject.file("mykey.jks")
-        def releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD") ?: "default"
-        def releaseKeyAlias = System.getenv("KEYSTORE_ALIAS") ?: findProperty("KEYSTORE_ALIAS") ?: "default"
-        def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD") ?: "default"
+        def releaseStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: findProperty("KEYSTORE_PASSWORD")
+        def releaseKeyAlias = System.getenv("KEYSTORE_ALIAS") ?: findProperty("KEYSTORE_ALIAS")
+        def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: findProperty("KEY_PASSWORD")
 
         if (releaseStoreFile.exists()
                 && releaseStorePassword
