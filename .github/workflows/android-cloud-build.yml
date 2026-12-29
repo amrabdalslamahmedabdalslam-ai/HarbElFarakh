@@ -1,0 +1,68 @@
+# ============================================================
+#  Android Cloud Build — HarbElFarakh (مشروع Hybrid الأصلي)
+#  يعمل على خوادم GitHub السحابية فور الدفع للفرع hybrid-cpp
+#  أو يدوياً من تبويب Actions (workflow_dispatch).
+#  ملحوظة: هذا المسار يبني مشروع Java+JNI+C++ الحالي كما هو.
+#  أما Unity Cloud Build فيبني نسخة Unity — انظر docs/UNITY_CLOUD_BUILD_AR.md
+# ============================================================
+name: Android Cloud Build (Hybrid)
+
+on:
+  push:
+    branches: [hybrid-cpp, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-test:
+    name: Native Engine Host Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compile and run engine host tests
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -I app/src/main/cpp/engine \
+            app/src/main/cpp/engine/game_engine.cpp \
+            app/src/main/cpp/engine/atlas.cpp \
+            native-tests/host_test.cpp -o /tmp/harb_host_test
+          /tmp/harb_host_test
+
+  build:
+    name: Build Debug APK (all ABIs)
+    needs: host-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK / NDK / CMake
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-34
+            build-tools;34.0.0
+            cmake;3.22.1
+            ndk;26.3.11579264
+
+      - name: Build Debug APK
+        # بيئة السحابة أوسع ذاكرة — لا حاجة لقيود الذاكرة المحلية هنا
+        run: ./gradlew assembleDebug --console=plain
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HarbElFarakh-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
