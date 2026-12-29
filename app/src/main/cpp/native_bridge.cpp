@@ -284,4 +284,40 @@ Java_com_harbelfarakh_game_NativeBridge_nativeGetState(JNIEnv* /*env*/, jclass /
     return gEngine ? jint(gEngine->stateCode()) : 0;
 }
 
+// ------------------------- المهمات -------------------------
+JNIEXPORT void JNICALL
+Java_com_harbelfarakh_game_NativeBridge_nativeSetMission(
+        JNIEnv* /*env*/, jclass /*clazz*/, jint index) {
+    if (!gEngine) return;
+    if (index < 0 || index >= harb::GameEngine::kMissionCount) {
+        LOGE("invalid mission index ignored: %d", int(index));
+        return;
+    }
+    gEngine->setMission(int(index));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_harbelfarakh_game_NativeBridge_nativeGetMissionCount(
+        JNIEnv* /*env*/, jclass /*clazz*/) {
+    return harb::GameEngine::kMissionCount;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_harbelfarakh_game_NativeBridge_nativeGetMission(
+        JNIEnv* /*env*/, jclass /*clazz*/) {
+    return gEngine ? jint(gEngine->missionIndex()) : 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_harbelfarakh_game_NativeBridge_nativeGetGalaxy(
+        JNIEnv* /*env*/, jclass /*clazz*/) {
+    return gEngine ? jint(gEngine->galaxy()) : 1;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_harbelfarakh_game_NativeBridge_nativeGetLives(
+        JNIEnv* /*env*/, jclass /*clazz*/) {
+    return gEngine ? jint(gEngine->lives()) : 0;
+}
+
 } // extern "C"

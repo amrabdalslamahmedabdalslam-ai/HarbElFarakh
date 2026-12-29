@@ -77,6 +77,21 @@ public final class NativeBridge {
     /** حالة اللعبة الحالية (قيم STATE_* في GameEventListener). */
     public static native int nativeGetState();
 
+    /** اختيار مهمة للبدء التالي (0..nativeGetMissionCount()-1). آمن من أي خيط. */
+    public static native void nativeSetMission(int missionIndex);
+
+    /** العدد الكلي للمهمات في المجرة (من المحرك — مصدر الحقيقة الوحيد). */
+    public static native int nativeGetMissionCount();
+
+    /** المهمة الجارية حالياً (0-based) من المحرك. */
+    public static native int nativeGetMission();
+
+    /** رقم المجرة الحالية (تزيد بعد إكمال آخر مهمة). */
+    public static native int nativeGetGalaxy();
+
+    /** أرواح اللاعب الحالية من المحرك (تُستخدم لحساب نجوم المهمة عند إكمالها). */
+    public static native int nativeGetLives();
+
     // --- دالة داخلية خاصة بالجسر ---
     private static native void nativeSetListener(Object listener);
 }

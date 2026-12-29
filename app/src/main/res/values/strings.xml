@@ -4,9 +4,13 @@
     <string name="menu_title">حرب الفراخ</string>
     <string name="menu_subtitle">HARBE LFARAKH • SPACE DEFENSE</string>
     <string name="start_game">▶ ابدأ المعركة</string>
-    <string name="restart_game">🔄 العب مرة أخرى</string>
+    <string name="restart_game">🔄 إعادة المهمة</string>
     <string name="resume_game">▶ استئناف</string>
     <string name="back_to_menu">القائمة الرئيسية</string>
     <string name="paused_title">⏸ إيقاف مؤقت</string>
     <string name="game_over_title">💥 انتهت اللعبة</string>
+    <string name="mission_clear_title">🎉 أكملت المهمة!</string>
+    <string name="next_mission">▶ المهمة التالية</string>
+    <string name="replay_mission">🔄 العبها مجدداً</string>
+    <string name="missions_map">🗺 خريطة المهمات</string>
 </resources>

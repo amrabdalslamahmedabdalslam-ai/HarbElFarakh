@@ -484,7 +484,8 @@ bool Renderer::draw(const GameEngine& engine) {
 
     // إعلان الموجة/الزعيم
     const Banner& banner = engine.banner();
-    if (banner.timer > 0.f && engine.state() == GameState::Playing) {
+    if (banner.timer > 0.f && (engine.state() == GameState::Playing ||
+                                engine.state() == GameState::MissionComplete)) {
         const float a = banner.timer > 1.9f
             ? std::clamp((2.2f - banner.timer) / 0.3f, 0.f, 1.f)
             : std::clamp(banner.timer / 0.6f, 0.f, 1.f);

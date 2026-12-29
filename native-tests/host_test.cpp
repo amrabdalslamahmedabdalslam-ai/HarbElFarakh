@@ -34,7 +34,7 @@ static void expect(bool cond, const std::string& msg) {
 struct BotOutcome {
     int maxWave = 0;
     bool bossSeen = false;
-    bool bossDefeated = false;
+    bool missionDone = false;
     bool gameOver = false;
     double seconds = 0;
 };
@@ -44,17 +44,15 @@ static BotOutcome runBot(GameEngine& e, double maxSeconds, double sweepPhase) {
     const float dt = 1.f / 120.f;
     const float baselineY = GameEngine::kWorldH - 70.f;
     double missileAt = 1.0;
-    bool wasBoss = false;
 
     for (double t = 0; t < maxSeconds; t += dt) {
         out.seconds = t;
         if (e.state() == GameState::GameOver) { out.gameOver = true; break; }
 
         const Chicken* boss = e.findBoss();
-        if (boss) { out.bossSeen = true; wasBoss = true; }
-        if (wasBoss && !boss && e.wave() > out.maxWave) out.bossDefeated = true;
+        if (boss) out.bossSeen = true;
         out.maxWave = std::max(out.maxWave, e.wave());
-        if (out.bossDefeated) break;
+        if (e.state() == GameState::MissionComplete) { out.missionDone = true; break; }
 
         const Player& pl = e.player();
         // مطاردة أخفض دجاجة مع Strafe جيبي سريع لكسر تصويب البيض،
@@ -192,9 +190,10 @@ int main() {
 
     // ---------- 3) اللعب والتقدم حتى الزعيم وهزيمته ----------
     std::printf("[gameplay progression]\n");
-    bool bossDefeated = false;
+    bool missionDone = false;
+    bool missionFlowChecked = false;
     int totalKills = 0;
-    for (int attempt = 1; attempt <= 24 && !bossDefeated; ++attempt) {
+    for (int attempt = 1; attempt <= 24 && !missionDone; ++attempt) {
         GameEngine e;
         e.init();
         e.seedRandom(1000u + unsigned(attempt) * 7919u); // محاولة مختلفة فعلياً
@@ -208,15 +207,42 @@ int main() {
         }
         BotOutcome r = runBot(e, 420.0, attempt * 1.37);
         totalKills += e.kills();
-        std::printf("  attempt %d: wave=%d bossSeen=%d bossDefeated=%d "
+        std::printf("  attempt %d: wave=%d bossSeen=%d missionDone=%d "
                     "gameOver=%d score=%d kills=%d sim=%.0fs lives=%d weapon=%d\n",
-                    attempt, r.maxWave, int(r.bossSeen), int(r.bossDefeated),
+                    attempt, r.maxWave, int(r.bossSeen), int(r.missionDone),
                     int(r.gameOver), e.score(), e.kills(), r.seconds,
                     e.player().lives, e.player().weaponLevel);
-        if (r.bossDefeated) bossDefeated = true;
+        if (r.missionDone) missionDone = true;
+        if (r.missionDone && !missionFlowChecked) {
+            missionFlowChecked = true;
+            expect(e.state() == GameState::MissionComplete,
+                   "boss wave clear -> MissionComplete state");
+            expect(e.stateCode() == int(GameState::MissionComplete),
+                   "stateCode published for JNI matches MissionComplete");
+            expect(e.missionIndex() == 0, "completed mission 0");
+            expect(e.lives() == e.player().lives, "lives getter mirrors player lives");
+            const int scoreAfterWin = e.score();
+            // التالي: المحرك جهّز المهمة اللاحقة تلقائياً عند الإكمال
+            e.enqueueCommand(Command::StartGame);
+            step(e, 3);
+            expect(e.state() == GameState::Playing, "start from complete -> Playing next mission");
+            expect(e.missionIndex() == 1, "auto-selected next mission is 1");
+            expect(e.wave() == 1, "next mission starts at wave 1");
+            expect(e.player().lives == 3 && e.lives() == 3, "next mission restores lives");
+            expect(e.score() >= scoreAfterWin, "score carries into next mission");
+            // setMission أثناء اللعب لا تبدّل المهمة الجارية
+            e.setMission(5);
+            step(e, 5);
+            expect(e.missionIndex() == 1, "setMission mid-game does not switch current mission");
+            e.enqueueCommand(Command::ToMenu);
+            step(e, 3);
+            expect(e.state() == GameState::Menu && e.missionIndex() == 5,
+                   "selected mission applies to menu attract");
+            expect(e.galaxy() == 1, "new session resets galaxy to 1");
+        }
         expect(r.maxWave >= 2, "bot cleared wave 1 (wave system advances)");
     }
-    expect(bossDefeated, "bot defeated Mother Hen and advanced past wave 5");
+    expect(missionDone, "bot completed mission 1 (boss defeated on wave 5)");
     std::printf("  total chicken kills across attempts: %d\n", totalKills);
 
     // ---------- 4) الإيقاف المؤقت يجمّد المحاكاة ----------
@@ -273,13 +299,35 @@ int main() {
         e.enqueueCommand(Command::Restart);
         step(e, 3);
         expect(e.state() == GameState::Playing, "restart -> Playing");
-        expect(e.wave() == 1 && e.score() == 0, "restart resets score/wave");
+        expect(e.wave() == 1 && e.score() == 0, "restart retries mission from its start snapshot");
         expect(e.player().lives == 3, "restart restores lives");
 
         // أمر غير صالح لا يجب أن يُنهي البرنامج أو يغيّر الحالة
         e.enqueueCommand(static_cast<Command>(99));
         step(e, 3);
         expect(e.state() == GameState::Playing, "invalid command ignored safely");
+    }
+
+    // ---------- 6) اختيار المهمات وقيمه الحدّية ----------
+    std::printf("[mission selection]\n");
+    {
+        GameEngine e;
+        e.init();
+        e.resizeSurface(960, 640);
+        expect(GameEngine::kMissionCount == 10, "mission count is 10");
+        expect(GameEngine::kWavesPerMission == 5, "5 waves per mission (boss last)");
+        expect(std::string(GameEngine::missionName(0)) == "FIRST FLIGHT", "mission 1 banner name");
+        expect(std::string(GameEngine::missionName(999)) == "MISSION",
+               "out-of-range mission name fallback");
+        e.setMission(3);
+        e.enqueueCommand(Command::StartGame);
+        step(e, 3);
+        expect(e.missionIndex() == 3 && e.wave() == 1, "setMission(3) starts mission 4 wave 1");
+        e.setMission(99); // مرفوض
+        e.setMission(-1); // مرفوض
+        e.enqueueCommand(Command::ToMenu);
+        step(e, 3);
+        expect(e.missionIndex() == 3, "invalid setMission values ignored");
     }
 
     std::printf("== %d/%d checks passed, %d failures ==\n",

@@ -30,13 +30,13 @@
 namespace harb {
 
 // ---------- أنواع أساسية (ترتيب القيم = عقد JNI مع Java، لا تغيّره) ----------
-enum class GameState { Menu = 0, Playing = 1, Paused = 2, GameOver = 3 };
+enum class GameState { Menu = 0, Playing = 1, Paused = 2, GameOver = 3, MissionComplete = 4 };
 
 enum class GameEventType {
     Shoot = 0, ChickHit = 1, ChickDie = 2, Explosion = 3, PlayerHit = 4,
     PlayerDie = 5, PowerUp = 6, MissileLaunch = 7, WaveStart = 8,
     BossWarn = 9, BossDie = 10, WaveClear = 11, ShieldBlock = 12,
-    GameOver = 13, Click = 14, EggLob = 15
+    GameOver = 13, Click = 14, EggLob = 15, MissionComplete = 16
 };
 
 enum class Command {
@@ -133,10 +133,16 @@ public:
     static constexpr float kWorldW = 960.f;
     static constexpr float kWorldH = 640.f;
 
+    // بنية المهمات (نمط Chicken Invaders): مهمات متسلسلة، كل منها موجات تنتهي بزعيم
+    static constexpr int kMissionCount = 10;
+    static constexpr int kWavesPerMission = 5; // الموجة الأخيرة في كل مهمة = الزعيم
+
     GameEngine();
 
     void init();                                    // حالة القائمة (وضع جذب Attract)
     void seedRandom(uint32_t seed);                 // إعادة بذر مولّد العشوائية (إنتاج/اختبار)
+    void setMission(int index);                     // اختيار مهمة من القائمة (يُطبَّق عند بدء اللعب التالي)
+    static const char* missionName(int index);      // اسم المهمة الإنجليزي للبانرات داخل اللعبة
     void resizeSurface(int wPx, int hPx);           // تحويل اللمس/العرض (Letterbox Fit)
 
     // إدخال آمن من أي خيط — تُستهلك في بداية update() على خيط المحرك
@@ -177,6 +183,9 @@ public:
     int score() const { return score_.load(); }
     int wave() const { return wave_.load(); }
     int stateCode() const { return stateCode_.load(); }
+    int missionIndex() const { return mission_.load(); }
+    int galaxy() const { return galaxy_.load(); }
+    int lives() const { return lives_.load(); }
 
 private:
     struct InputItem {
@@ -191,6 +200,9 @@ private:
     void applyCommand(Command cmd);
     void resetRun();
     void startWave(int n, bool attractMode);
+    void startMission(int index, bool attractMode, bool restoreSnapshot);
+    void completeMission();
+    int scalingWave() const; // رقم موجة عالمي للصعوبة عبر المهمات والمجرات
 
     void spawnChicken(Vec2 pos, int hp, ChickenType type, float scale = 1.f);
     void moveChickens(float dt);
@@ -259,6 +271,12 @@ private:
     std::atomic<int> score_{0};
     std::atomic<int> wave_{1};
     std::atomic<int> stateCode_{0};
+    std::atomic<int> mission_{0};
+    std::atomic<int> galaxy_{1};
+    std::atomic<int> lives_{3};
+    std::atomic<int> selectedMission_{0};
+    int scoreAtMissionStart_ = 0, coinsAtMissionStart_ = 0;
+    int weaponAtMissionStart_ = 0, missilesAtMissionStart_ = 2;
 
     std::mt19937 rng_{1234567u}; // بذرة ثابتة لقابلية إعادة الاختبارات
 };

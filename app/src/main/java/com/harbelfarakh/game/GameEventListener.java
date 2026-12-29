@@ -30,12 +30,14 @@ public interface GameEventListener {
     int EVENT_GAME_OVER = 13;
     int EVENT_CLICK = 14;
     int EVENT_EGG_LOB = 15;
+    int EVENT_MISSION_COMPLETE = 16;
 
     // ===== حالات اللعبة (تطابق GameState في C++) =====
     int STATE_MENU = 0;
     int STATE_PLAYING = 1;
     int STATE_PAUSED = 2;
     int STATE_GAME_OVER = 3;
+    int STATE_MISSION_COMPLETE = 4;
 
     /** حدث صوتي/لعبي من المحرك. يُطلق من خيط الـ Native. */
     void onSoundEvent(int eventId);

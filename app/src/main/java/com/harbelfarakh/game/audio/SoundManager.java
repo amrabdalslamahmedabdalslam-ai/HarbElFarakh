@@ -53,6 +53,7 @@ public final class SoundManager {
         load(GameEventListener.EVENT_GAME_OVER, context, R.raw.gameover);
         load(GameEventListener.EVENT_CLICK, context, R.raw.click);
         load(GameEventListener.EVENT_EGG_LOB, context, R.raw.egg_lob);
+        load(GameEventListener.EVENT_MISSION_COMPLETE, context, R.raw.wave_clear);
 
         ready = true;
     }

@@ -61,6 +61,8 @@ void GameEngine::resetRun() {
 
     score_.store(0);
     wave_.store(1);
+    galaxy_.store(1);
+    lives_.store(3);
     combo_ = 0;
     comboTimer_ = 0.f;
     coins_ = 0;
@@ -128,10 +130,14 @@ void GameEngine::drainInputs() {
 void GameEngine::applyCommand(Command cmd) {
     switch (cmd) {
         case Command::StartGame:
-        case Command::Restart:
-            resetRun();
+            if (state_ == GameState::Playing || state_ == GameState::Paused) break;
+            startMission(selectedMission_.load(), false, /*restoreSnapshot=*/false);
             setState(GameState::Playing);
-            startWave(1, false);
+            break;
+        case Command::Restart:
+            if (state_ == GameState::Menu) break;
+            startMission(mission_.load(), false, /*restoreSnapshot=*/true);
+            setState(GameState::Playing);
             break;
         case Command::Pause:
             if (state_ == GameState::Playing) setState(GameState::Paused);
@@ -148,10 +154,92 @@ void GameEngine::applyCommand(Command cmd) {
             break;
         case Command::ToMenu:
             resetRun();
+            mission_.store(selectedMission_.load());
             setState(GameState::Menu);
             startWave(1, true);
             break;
     }
+}
+
+// ------------------------- المهمات -------------------------
+void GameEngine::setMission(int index) {
+    if (index < 0 || index >= kMissionCount) return;
+    selectedMission_.store(index);
+}
+
+const char* GameEngine::missionName(int index) {
+    // عقد عرض فقط: المقابل العربي في Java (MainActivity.MISSION_NAMES_AR) بنفس الترتيب
+    static const char* const kNames[kMissionCount] = {
+        "FIRST FLIGHT", "VEE ATTACK", "DIVE SQUADRON", "ORBIT CHAOS",
+        "EGG BARRAGE", "FURY OF THE HEN", "NIGHT SWARM", "IRON BEAKS",
+        "STAR STORM", "GALAXY GUARDIAN"
+    };
+    if (index < 0 || index >= kMissionCount) return "MISSION";
+    return kNames[index];
+}
+
+int GameEngine::scalingWave() const {
+    return ((galaxy_.load() - 1) * kMissionCount + mission_.load()) * kWavesPerMission +
+           wave_.load();
+}
+
+void GameEngine::startMission(int index, bool attractMode, bool restoreSnapshot) {
+    if (index < 0 || index >= kMissionCount) index = 0;
+    if (restoreSnapshot) {
+        // إعادة محاولة المهمة: استعادة لقطة بداية المهمة كما سُلّمت أول مرة
+        score_.store(scoreAtMissionStart_);
+        coins_ = coinsAtMissionStart_;
+        player_.weaponLevel = weaponAtMissionStart_;
+        player_.missiles = missilesAtMissionStart_;
+    }
+    mission_.store(index);
+
+    // تجهيز اللاعب للمهمة: أرواح ودرع جديدان؛ السلاح والصواريخ يُحملان بين المهمات
+    player_.lives = 3;
+    lives_.store(3);
+    player_.shield = 0;
+    player_.invulnTimer = 0.f;
+    player_.fireCooldown = 0.f;
+    player_.missileCooldown = 0.f;
+    player_.pos = {kWorldW * 0.5f, kWorldH - 70.f};
+    touchTarget_ = player_.pos;
+    touchActive_ = false;
+
+    chickens_.clear();
+    bullets_.clear();
+    eggs_.clear();
+    missiles_.clear();
+    powerUps_.clear();
+    combo_ = 0;
+    comboTimer_ = 0.f;
+    pendingNextWave_ = false;
+    waveDelay_ = 0.f;
+
+    scoreAtMissionStart_ = score_.load();
+    coinsAtMissionStart_ = coins_;
+    weaponAtMissionStart_ = player_.weaponLevel;
+    missilesAtMissionStart_ = player_.missiles;
+
+    startWave(1, attractMode);
+}
+
+void GameEngine::completeMission() {
+    const int m = mission_.load();
+    score_.fetch_add(1000 + m * 250);
+    coins_ += 25 + m * 5;
+    eggs_.clear();
+    bullets_.clear();
+    missiles_.clear();
+    showBanner("MISSION CLEAR!", missionName(m));
+    pushEvent(GameEventType::MissionComplete, 0.f, 0.f, m);
+    // تجهيز الاختيار التالي: المهمة اللاحقة، أو مجرة جديدة أصعب بعد الأخيرة
+    if (m + 1 < kMissionCount) {
+        selectedMission_.store(m + 1);
+    } else {
+        selectedMission_.store(0);
+        galaxy_.fetch_add(1);
+    }
+    setState(GameState::MissionComplete);
 }
 
 // ------------------------- الموجات -------------------------
@@ -178,11 +266,12 @@ void GameEngine::startWave(int n, bool attractMode) {
     pendingNextWave_ = false;
     waveDelay_ = 0.f;
 
-    const int hpBonus = (n - 1) / 4;
+    const int sw = scalingWave(); // صعوبة عالمية عبر المهمات/المجرات
+    const int hpBonus = (sw - 1) / 4;
 
-    if (n % 5 == 0) {
+    if (n >= kWavesPerMission) {
         // ===== الزعيم =====
-        spawnChicken({kWorldW * 0.5f, 132.f}, 110 + n * 16, ChickenType::Boss, 3.1f);
+        spawnChicken({kWorldW * 0.5f, 132.f}, 110 + sw * 16, ChickenType::Boss, 3.1f);
         if (!attractMode) {
             showBanner("WARNING", "MOTHER HEN APPROACHES");
             pushEvent(GameEventType::BossWarn);
@@ -191,10 +280,10 @@ void GameEngine::startWave(int n, bool attractMode) {
     }
 
     const char* formationName = "";
-    switch ((n - 1) % 4) {
+    switch ((sw - 1) % 4) {
         case 0: { // صف أفقي
             formationName = "ROW FORMATION";
-            const int count = std::min(8 + n / 2, 12);
+            const int count = std::min(8 + sw / 2, 12);
             const float gap = std::min(880.f / float(count), 100.f);
             const float x0 = kWorldW * 0.5f - (count - 1) * gap * 0.5f;
             for (int i = 0; i < count; ++i) {
@@ -237,7 +326,12 @@ void GameEngine::startWave(int n, bool attractMode) {
     }
 
     if (!attractMode) {
-        showBanner("WAVE " + std::to_string(n), formationName);
+        if (n == 1) {
+            showBanner("MISSION " + std::to_string(mission_.load() + 1),
+                       missionName(mission_.load()));
+        } else {
+            showBanner("WAVE " + std::to_string(n), formationName);
+        }
         pushEvent(GameEventType::WaveStart);
     }
 }
@@ -286,7 +380,7 @@ void GameEngine::launchMissiles() {
 }
 
 void GameEngine::layEgg(const Chicken& c, bool aimed, float speedMult) {
-    const float speed = (175.f + float(wave_.load()) * 7.f) * speedMult;
+    const float speed = (175.f + float(scalingWave()) * 7.f) * speedMult;
     Vec2 vel{randf(-25.f, 25.f), speed};
     if (aimed) {
         Vec2 d = player_.pos - c.pos;
@@ -375,7 +469,7 @@ void GameEngine::moveChickens(float dt) {
 }
 
 void GameEngine::updateChickenWeapons(float dt) {
-    const float diff = std::min(1.f + float(wave_.load() - 1) * 0.07f, 1.85f);
+    const float diff = std::min(1.f + float(scalingWave() - 1) * 0.07f, 1.85f);
 
     // مناورات الزعيم أولاً (تمتلك عدّادات مستقلة)
     for (auto& c : chickens_) {
@@ -408,9 +502,9 @@ void GameEngine::updateChickenWeapons(float dt) {
             }
             if (aliveHelpers < 4) {
                 spawnChicken({c.pos.x - 120.f, c.pos.y + 70.f},
-                             3 + wave_.load() / 5, ChickenType::Row);
+                             3 + scalingWave() / 5, ChickenType::Row);
                 spawnChicken({c.pos.x + 120.f, c.pos.y + 70.f},
-                             3 + wave_.load() / 5, ChickenType::Row);
+                             3 + scalingWave() / 5, ChickenType::Row);
                 addText({c.pos.x, c.pos.y + 86.f}, "CHICKS!", kPink, 20.f);
             }
         }
@@ -497,6 +591,7 @@ void GameEngine::hitPlayer() {
     }
 
     player_.lives--;
+    lives_.store(player_.lives);
     player_.weaponLevel = std::max(0, player_.weaponLevel - 2);
     player_.invulnTimer = 2.2f;
     shake_ = std::max(shake_, 11.f);
@@ -547,6 +642,7 @@ void GameEngine::applyPowerUp(PowerKind kind) {
             break;
         case PowerKind::Life:
             player_.lives = std::min(5, player_.lives + 1);
+            lives_.store(player_.lives);
             text = "EXTRA LIFE!";
             break;
     }
@@ -663,7 +759,8 @@ void GameEngine::update(float dt) {
         t.pos.y -= 34.f * dt;
     }
 
-    if (state_ == GameState::Menu || state_ == GameState::GameOver) {
+    if (state_ == GameState::Menu || state_ == GameState::GameOver ||
+        state_ == GameState::MissionComplete) {
         moveChickens(dt); // حركة عرض هادئة بدون أي قتال
         return;
     }
@@ -828,7 +925,9 @@ void GameEngine::update(float dt) {
 
     // انتهاء الموجة؟
     if (chickens_.empty()) {
-        if (!pendingNextWave_) {
+        if (wave_.load() >= kWavesPerMission) {
+            completeMission(); // موجة الزعيم الأخيرة: المهمة اكتملت
+        } else if (!pendingNextWave_) {
             pendingNextWave_ = true;
             waveDelay_ = 1.8f;
             score_.fetch_add(1000);

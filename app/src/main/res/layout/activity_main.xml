@@ -71,13 +71,13 @@
         android:background="@drawable/panel_bg"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="28dp">
+        android:padding="20dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="🐔"
-            android:textSize="44sp" />
+            android:textSize="28sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -85,7 +85,7 @@
             android:layout_marginTop="4dp"
             android:text="@string/menu_title"
             android:textColor="#FFD93D"
-            android:textSize="36sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
         <TextView
@@ -105,6 +105,14 @@
             android:text="سرب من الدجاج الغازي يقذف البيض على الأرض…\nوالسفينة الأخيرة بين يديك!"
             android:textColor="#EDE7FF"
             android:textSize="16sp" />
+
+        <!-- خريطة المهمات: تُبنى برمجياً في MainActivity (أقفال + نجوم) -->
+        <LinearLayout
+            android:id="@+id/missionRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical" />
 
         <Button
             android:id="@+id/startButton"
@@ -164,6 +172,82 @@
             android:text="@string/back_to_menu" />
     </LinearLayout>
 
+    <!-- لوحة إكمال المهمة -->
+    <LinearLayout
+        android:id="@+id/missionCompletePanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/panel_bg"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="26dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/mission_clear_title"
+            android:textColor="#7CFC9A"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/missionCompleteNameLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/missionCompleteStarsLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#FFD93D"
+            android:textSize="38sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/missionCompleteScoreLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFD93D"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/nextMissionButton"
+            style="@style/Widget.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:minWidth="240dp"
+            android:text="@string/next_mission" />
+
+        <Button
+            android:id="@+id/replayMissionButton"
+            style="@style/Widget.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minWidth="240dp"
+            android:text="@string/replay_mission" />
+
+        <Button
+            android:id="@+id/completeMenuButton"
+            style="@style/Widget.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minWidth="240dp"
+            android:text="@string/missions_map" />
+    </LinearLayout>
+
     <!-- لوحة نهاية اللعبة -->
     <LinearLayout
         android:id="@+id/gameOverPanel"
@@ -210,6 +294,15 @@
             android:layout_marginTop="18dp"
             android:minWidth="220dp"
             android:text="@string/restart_game" />
+
+        <Button
+            android:id="@+id/gameOverMenuButton"
+            style="@style/Widget.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minWidth="220dp"
+            android:text="@string/missions_map" />
     </LinearLayout>
 
 </FrameLayout>

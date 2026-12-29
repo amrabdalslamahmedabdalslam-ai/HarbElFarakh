@@ -91,3 +91,10 @@ HarbElFarakh/
 - **Unity Cloud Build**: أُضيفت نسخة Unity كاملة (C#) في
   `Assets/` + `Packages/` + `ProjectSettings/` جاهزة للبناء السحابي.
   التفاصيل والخطوات: [docs/UNITY_CLOUD_BUILD_AR.md](docs/UNITY_CLOUD_BUILD_AR.md)
+
+## المهمات
+
+اللعبة منظمة الآن في **١٠ مهمات** على نمط Chicken Invaders:
+خريطة اختيار بأقفال ونجوم، كل مهمة ٥ موجات تنتهي بزعيم،
+والفوز يفتح المهمة التالية — وبعد العاشرة مجرة جديدة أصعب.
+التفاصيل والقواعد: [docs/MISSIONS_AR.md](docs/MISSIONS_AR.md)
