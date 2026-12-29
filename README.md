@@ -82,3 +82,12 @@ HarbElFarakh/
 ├── tools/generate_sounds.py         # توليد الأصوات (قابل لإعادة التشغيل)
 └── docs/                            # المعمارية وتقرير البناء والاختبار
 ```
+
+## البناء السحابي
+
+- **GitHub Actions** يبني مشروع Hybrid الحالي (Java+JNI+C++) تلقائياً
+  عند الدفع للفرع `hybrid-cpp`:
+  [`.github/workflows/android-cloud-build.yml`](.github/workflows/android-cloud-build.yml)
+- **Unity Cloud Build**: أُضيفت نسخة Unity كاملة (C#) في
+  `Assets/` + `Packages/` + `ProjectSettings/` جاهزة للبناء السحابي.
+  التفاصيل والخطوات: [docs/UNITY_CLOUD_BUILD_AR.md](docs/UNITY_CLOUD_BUILD_AR.md)
