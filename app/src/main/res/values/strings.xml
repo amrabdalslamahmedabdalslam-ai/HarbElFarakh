@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">حرب الفراخ</string>
+    <string name="menu_title">حرب الفراخ</string>
+    <string name="menu_subtitle">HARBE LFARAKH • SPACE DEFENSE</string>
+    <string name="start_game">▶ ابدأ المعركة</string>
+    <string name="restart_game">🔄 العب مرة أخرى</string>
+    <string name="resume_game">▶ استئناف</string>
+    <string name="back_to_menu">القائمة الرئيسية</string>
+    <string name="paused_title">⏸ إيقاف مؤقت</string>
+    <string name="game_over_title">💥 انتهت اللعبة</string>
+</resources>

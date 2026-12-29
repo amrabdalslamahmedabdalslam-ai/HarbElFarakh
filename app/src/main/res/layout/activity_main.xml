@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  الشاشة الرئيسية:
+  - GameSurfaceView يملأ الشاشة وكل الرسم يحدث داخله من C++ (OpenGL ES).
+  - لوحات Java (قائمة/إيقاف مؤقت/نهاية) تظهر وتختفي حسب حالة المحرك،
+    ولا تحتوي أي بيانات لعب مخزنة — فقط أزرار ترسل أوامر.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#070312">
+
+    <com.harbelfarakh.game.GameSurfaceView
+        android:id="@+id/surfaceView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- أزرار علوية: إيقاف مؤقت + كتم الصوت -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="12dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/pauseButton"
+            style="@style/Widget.Button.Icon"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:text="⏸" />
+
+        <Button
+            android:id="@+id/soundButton"
+            style="@style/Widget.Button.Icon"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:text="🔊" />
+    </LinearLayout>
+
+    <!-- زر الصاروخ أثناء اللعب -->
+    <Button
+        android:id="@+id/missileButton"
+        style="@style/Widget.Button.Icon"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="22dp"
+        android:text="🚀" />
+
+    <!-- تلميح التحكم أثناء اللعب -->
+    <TextView
+        android:id="@+id/playHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="14dp"
+        android:alpha="0.75"
+        android:text="اسحب السفينة للتحرك • نقرة مزدوجة = صاروخ موجّه"
+        android:textColor="#D8CCFF"
+        android:textSize="14sp" />
+
+    <!-- لوحة القائمة الرئيسية -->
+    <LinearLayout
+        android:id="@+id/menuPanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/panel_bg"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="28dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🐔"
+            android:textSize="44sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/menu_title"
+            android:textColor="#FFD93D"
+            android:textSize="36sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/menu_subtitle"
+            android:textColor="#B39DFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="سرب من الدجاج الغازي يقذف البيض على الأرض…\nوالسفينة الأخيرة بين يديك!"
+            android:textColor="#EDE7FF"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/startButton"
+            style="@style/Widget.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:minWidth="220dp"
+            android:text="@string/start_game" />
+
+        <TextView
+            android:id="@+id/bestScoreMenuLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="#FFD93D"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- لوحة الإيقاف المؤقت -->
+    <LinearLayout
+        android:id="@+id/pausePanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/panel_bg"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="26dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/paused_title"
+            android:textColor="#B39DFF"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/resumeButton"
+            style="@style/Widget.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minWidth="200dp"
+            android:text="@string/resume_game" />
+
+        <Button
+            android:id="@+id/pauseMenuButton"
+            style="@style/Widget.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minWidth="200dp"
+            android:text="@string/back_to_menu" />
+    </LinearLayout>
+
+    <!-- لوحة نهاية اللعبة -->
+    <LinearLayout
+        android:id="@+id/gameOverPanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/panel_bg"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="26dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/game_over_title"
+            android:textColor="#FF5252"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/finalScoreLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/bestScoreGameOverLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#FFD93D"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/restartButton"
+            style="@style/Widget.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:minWidth="220dp"
+            android:text="@string/restart_game" />
+    </LinearLayout>
+
+</FrameLayout>

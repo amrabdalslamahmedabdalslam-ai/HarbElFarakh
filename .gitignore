@@ -1,0 +1,17 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+*.iml
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+
+# Native test binary
+native-tests/harb_host_test
