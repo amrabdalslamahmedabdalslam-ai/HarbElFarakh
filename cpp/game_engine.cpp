@@ -1,166 +1,5 @@
 #include <jni.h>
 #include <GLES2/gl2.h>
-#include <android/log.h>
-#include <vector>
-#include <cmath>
-#include <algorithm>
-#include <cstdlib>
-
-#define LOGI(...) android_log_print(ANDROID_LOG_INFO, "HarbEngineCPP", VA_ARGS__)
-
-struct Entity {
-    float x, y, w, h;
-    float vx, vy;
-    float hp;
-    int kind;
-    bool active;
-};
-
-struct Star {
-    float x, y, speed, size;
-};
-
-// حالة المحرك في C++
-static float g_screenW = 720.0f;
-static float g_screenH = 1280.0f;
-static float g_playerX = 360.0f;
-static float g_playerY = 1080.0f;
-static float g_fireTimer = 0.0f;
-static float g_spawnTimer = 0.0f;
-static int g_score = 0;
-static int g_lives = 3;
-
-static std::vector<Entity> g_bullets;
-static std::vector<Entity> g_enemies;
-static std::vector<Entity> g_particles;
-static std::vector<Star> g_stars;
-
-static GLuint g_program = 0;
-static GLint g_posAttr = -1;
-static GLint g_colorUni = -1;
-static GLint g_resUni = -1;
-
-static const char* VERTEX_SHADER =
-    "attribute vec2 aPos;\n"
-    "uniform vec2 uRes;\n"
-    "void main() {\n"
-    "   vec2 zeroToOne = aPos / uRes;\n"
-    "   vec2 clip = zeroToOne * 2.0 - 1.0;\n"
-    "   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);\n"
-    "}\n";
-
-static const char* FRAGMENT_SHADER =
-    "precision mediump float;\n"
-    "uniform vec4 uColor;\n"
-    "void main() {\n"
-    "   gl_FragColor = uColor;\n"
-    "}\n";
-
-static GLuint compileShader(GLenum type, const char* src) {
-    GLuint shader = glCreateShader(type);
-    glShaderSource(shader, 1, &src, nullptr);
-    glCompileShader(shader);
-    return shader;
-}
-
-static void drawQuad(float cx, float cy, float w, float h, float r, float g, float b, float a) {
-    float hw = w * 0.5f, hh = h * 0.5f;
-    float verts[] = {
-        cx - hw, cy - hh,
-        cx + hw, cy - hh,
-        cx - hw, cy + hh,
-        cx + hw, cy + hh
-    };
-    glUniform4f(g_colorUni, r, g, b, a);
-    glVertexAttribPointer(g_posAttr, 2, GL_FLOAT, GL_FALSE, 0, verts);
-    glEnableVertexAttribArray(g_posAttr);
-    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-}
-
-static void spawnExplosion(float x, float y, int count) {
-    for (int i = 0; i < count; ++i) {
-        float ang = (rand() % 360) * 3.14159f / 180.0f;
-        float spd = 120.0f + (rand() % 220);
-        g_particles.push_back({x, y, 8.0f, 8.0f, std::cos(ang) * spd, std::sin(ang) * spd, 0.4f, 0, true});
-    }
-}
-
-extern "C" {
-
-JNIEXPORT void JNICALL
-Java_com_mygame_space_NativeBridge_onSurfaceCreated(JNIEnv* env, jclass clazz) {
-    GLuint vs = compileShader(GL_VERTEX_SHADER, VERTEX_SHADER);
-    GLuint fs = compileShader(GL_FRAGMENT_SHADER, FRAGMENT_SHADER);
-    g_program = glCreateProgram();
-    glAttachShader(g_program, vs);
-    glAttachShader(g_program, fs);
-    glLinkProgram(g_program);
-    glUseProgram(g_program);
-
-    g_posAttr = glGetAttribLocation(g_program, "aPos");
-    g_colorUni = glGetUniformLocation(g_program, "uColor");
-    g_resUni = glGetUniformLocation(g_program, "uRes");
-
-    g_stars.clear();
-    for (int i = 0; i < 90; ++i) {
-        g_stars.push_back({(float)(rand() % 720), (float)(rand() % 1280), 90.0f + (rand() % 240), 2.0f + (rand() % 3)});
-    }
-    LOGI("OpenGL ES C++ Renderer Initialized");
-}
-
-JNIEXPORT void JNICALL
-Java_com_mygame_space_NativeBridge_onSurfaceChanged(JNIEnv* env, jclass clazz, jint width, jint height) {
-    glViewport(0, 0, width, height);
-    g_screenW = 720.0f;
-    g_screenH = 1280.0f;
-    g_playerX = g_screenW * 0.5f;
-    g_playerY = g_screenH - 180.0f;
-}
-
-JNIEXPORT void JNICALL
-Java_com_mygame_space_NativeBridge_onTouchMove(JNIEnv* env, jclass clazz, jfloat normX) {
-    g_playerX = std::max(50.0f, std::min(g_screenW - 50.0f, normX * g_screenW));
-}
-
-JNIEXPORT jint JNICALL
-Java_com_mygame_space_NativeBridge_stepAndRender(JNIEnv* env, jclass clazz, jfloat dt) {
-    if (dt > 0.05f) dt = 0.05f;
-
-    // 1. تحديث النجوم
-    for (auto& s : g_stars) {
-        s.y += s.speed * dt;
-        if (s.y > g_screenH) { s.y = 0.0f; s.x = (float)(rand() % 720); }
-    }
-
-// 2. إطلاق النار التلقائي من C++
-    g_fireTimer -= dt;
-    if (g_fireTimer <= 0.0f) {
-        g_fireTimer = 0.16f;
-        g_bullets.push_back({g_playerX - 16.0f, g_playerY - 45.0f, 8.0f, 26.0f, 0.0f, -1150.0f, 1.0f, 0, true});
-        g_bullets.push_back({g_playerX + 16.0f, g_playerY - 45.0f, 8.0f, 26.0f, 0.0f, -1150.0f, 1.0f, 0, true});
-    }
-
-    // 3. توليد موجات الفراخ
-    g_spawnTimer -= dt;
-    if (g_spawnTimer <= 0.0f && g_enemies.size() < 24) {
-        g_spawnTimer = 0.65f;
-        float ex = 70.0f + (rand() % 580);
-        float vx = ((rand() % 2 == 0) ? 1.0f : -1.0f) * (80.0f + (rand() % 90));
-        g_enemies.push_back({ex, -40.0f, 54.0f, 48.0f, vx, 140.0f, 2.0f, rand() % 3, true});
-    }
-
-    // 4. تحريك الطلقات وفحص التصادم (Collision Detection)
-    for (auto& b : g_bullets) {
-        if (!b.active) continue;
-        b.y += b.vy * dt;
-        if (b.y < -40.0f) { b.active = false; continue; }
-
-        for (auto& e : g_enemies) {
-            if (!e.active) continue;
-            if (stdcat << 'EOF' > cpp/game_engine.cpp
-#include <jni.h>
-#include <GLES2/gl2.h>
-#include <android/log.h>
 #include <vector>
 #include <cmath>
 #include <algorithm>
@@ -169,16 +8,15 @@ Java_com_mygame_space_NativeBridge_stepAndRender(JNIEnv* env, jclass clazz, jflo
 struct Entity { float x, y, w, h, vx, vy, hp; int kind; bool active; };
 struct Star { float x, y, speed, size; };
 
-static float g_screenW = 720.0f, g_screenH = 1280.0f;
 static float g_playerX = 360.0f, g_playerY = 1080.0f;
 static float g_fireTimer = 0.0f, g_spawnTimer = 0.0f;
-static int g_score = 0, g_lives = 3;
-static std::vector<Entity> g_bullets, g_enemies, g_particles;
+static int g_score = 0;
+static std::vector<Entity> g_bullets, g_enemies;
 static std::vector<Star> g_stars;
 static GLuint g_program = 0;
 static GLint g_posAttr = -1, g_colorUni = -1, g_resUni = -1;
 
-static const char* VS = "attribute vec2 aPos; uniform vec2 uRes; void main(){ vec2 c=(aPos/uRes)*2.0-1.0; gl_Position=vec4(c.x,-c.y,0.0,1.0); }";
+static const char* VS = "attribute vec2 aAos; uniform vec2 uRes; void main(){ vec2 c=(aPos/uRes)*2.0-1.0; gl_Position=vec4(c.x,-c.y,0.0,1.0); }";
 static const char* FS = "precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor=uColor; }";
 
 static GLuint compileShader(GLenum t, const char* s) {
@@ -192,8 +30,7 @@ static void drawQuad(float cx, float cy, float w, float h, float r, float g, flo
     glVertexAttribPointer(g_posAttr, 2, GL_FLOAT, GL_FALSE, 0, v);
     glEnableVertexAttribArray(g_posAttr);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-}
-extern "C" {
+}extern "C" {
 JNIEXPORT void JNICALL Java_com_mygame_space_NativeBridge_onSurfaceCreated(JNIEnv* e, jclass c) {
     g_program = glCreateProgram();
     glAttachShader(g_program, compileShader(GL_VERTEX_SHADER, VS));
@@ -245,4 +82,21 @@ JNIEXPORT jint JNICALL Java_com_mygame_space_NativeBridge_stepAndRender(JNIEnv* 
     drawQuad(g_playerX, g_playerY+12, 84, 24, 0.95f, 0.25f, 0.35f, 1.0f);
     return g_score;
 }
+JNIEXPORT jfloat JNICALL Java_com_mygame_space_GameView_nativeStep(JNIEnv* e, jobject t, jfloat dt) { return dt; }
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeCreate(JNIEnv* e, jobject t) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeDestroy(JNIEnv* e, jobject t) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeClearEntities(JNIEnv* e, jobject t) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeSpawnExplosion(JNIEnv* e, jobject t, jfloat x, jfloat y, jint c, jint p, jint k) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeSpawnText(JNIEnv* e, jobject t, jfloat x, jfloat y, jstring tx, jint c, jfloat s) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddBullet(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat vx, jfloat vy, jfloat d, jint w, jint p, jboolean f) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddEgg(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat vx, jfloat vy, jboolean r) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddPickup(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat vx, jfloat vy, jint k, jint w) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddRock(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat vx, jfloat vy, jfloat r, jfloat rot, jfloat rs, jfloat hp) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddParticle(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat vx, jfloat vy, jfloat l, jfloat ml, jfloat s, jint c, jint k) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddLightningArc(JNIEnv* e, jobject t, jfloat x1, jfloat y1, jfloat x2, jfloat y2, jfloat l, jint c) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddFloatingText(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat vy, jfloat l, jfloat ml, jfloat s, jint c, jstring tx) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddStar(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat z, jfloat px, jfloat py) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeAddChicken(JNIEnv* e, jobject t, jfloat x, jfloat y, jfloat vx, jfloat vy, jfloat hp, jint k, jboolean s, jfloat hf, jfloat st, jfloat ry, jfloat rt, jboolean d, jfloat dvx, jfloat dvy, jfloat dc) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeFireWeapon(JNIEnv* e, jobject t, jint w, jint wl, jfloat px, jfloat py, jfloat pbp) {}
+JNIEXPORT void JNICALL Java_com_mygame_space_GameView_nativeSyncChickens(JNIEnv* e, jobject t, jobjectArray arr) {}
 }
