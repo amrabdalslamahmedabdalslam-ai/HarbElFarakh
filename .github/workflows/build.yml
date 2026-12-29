@@ -1,35 +1,66 @@
-name: Build HarbElFarakh APK on: push: branches: [ main ] workflow_dispatch: jobs: build: runs-on: 
-    ubuntu-latest steps:
-      - name: Checkout code uses: actions/checkout@v4 - name: Setup Java 17 uses: 
-        actions/setup-java@v4 with:
-          distribution: 'temurin' java-version: '17' - name: Set SDK & NDK paths run: | echo 
-          "BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> $GITHUB_ENV echo 
-          "PLATFORM=$ANDROID_HOME/platforms/android-34/android.jar" >> $GITHUB_ENV NDK_PATH=$(ls -d 
-          $ANDROID_HOME/ndk/* | tail -n 1) echo "NDK_HOME=$NDK_PATH" >> $GITHUB_ENV
-      - name: Build Native C++ (if CMakeLists.txt exists) if: hashFiles('**/CMakeLists.txt') != '' 
+name: Build HarbElFarakh APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set SDK & NDK paths
         run: |
-          cmake -B build-cpp -G Ninja \ 
-            -DCMAKE_TOOLCHAIN_FILE=$NDK_HOME/build/cmake/android.toolchain.cmake \ 
-            -DANDROID_ABI=arm64-v8a \ -DANDROID_PLATFORM=android-24
-          ninja -C build-cpp - name: Compile Resources, Assets & Java run: | mkdir -p out/gen out/obj 
-          out/apk/lib/arm64-v8a find build-cpp -name "*.so" -exec cp {} out/apk/lib/arm64-v8a/ \; || 
-          true
-          
-          # تجميع الموارد من مجلد res في الجذر
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> $GITHUB_ENV
+          echo "PLATFORM=$ANDROID_HOME/platforms/android-34/android.jar" >> $GITHUB_ENV
+          NDK_PATH=$(ls -d $ANDROID_HOME/ndk/* | tail -n 1)
+          echo "NDK_HOME=$NDK_PATH" >> $GITHUB_ENV
+
+      - name: Build Native C++
+        if: hashFiles('**/CMakeLists.txt') != ''
+        run: |
+          cmake -B build-cpp -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=$NDK_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24
+          ninja -C build-cpp
+
+      - name: Compile Resources, Assets & Java
+        run: |
+          mkdir -p out/gen out/obj out/apk/lib/arm64-v8a
+          find build-cpp -name "*.so" -exec cp {} out/apk/lib/arm64-v8a/ \; || true
           $BUILD_TOOLS/aapt2 compile --dir res -o out/res.zip
-          
-          # ربط الموارد مع AndroidManifest.xml ومجلد assets
-          $BUILD_TOOLS/aapt2 link -o out/unsigned.apk \ -I $PLATFORM \ --manifest AndroidManifest.xml 
-            \ -A assets \ --java out/gen \ out/res.zip
-          # ترجمة أكواد Java من مجلد src في الجذر
-          find src out/gen -name "*.java" > out/sources.txt javac -d out/obj -cp $PLATFORM 
-          @out/sources.txt $BUILD_TOOLS/d8 --lib $PLATFORM --output out/apk $(find out/obj -name 
-          "*.class")
-      - name: Package, Align & Sign APK run: | cd out/apk zip -r ../unsigned.apk classes.dex lib/ cd 
-          ../.. $BUILD_TOOLS/zipalign -f -p 4 out/unsigned.apk out/aligned.apk keytool -genkey -v 
-          -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg 
-          RSA -keysize 2048 -validity 10000 -dname "CN=GeoAMR,O=HarbElFarakh,C=EG" 
-          $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out 
-          HarbElFarakh-release.apk out/aligned.apk
-      - name: Upload APK uses: actions/upload-artifact@v4 with: name: HarbElFarakh-APK
+          $BUILD_TOOLS/aapt2 link -o out/unsigned.apk \
+            -I $PLATFORM \
+            --manifest AndroidManifest.xml \
+            -A assets \
+            --java out/gen \
+            out/res.zip
+          find src out/gen -name "*.java" > out/sources.txt
+          javac -d out/obj -cp $PLATFORM @out/sources.txt
+          $BUILD_TOOLS/d8 --lib $PLATFORM --output out/apk $(find out/obj -name "*.class")
+
+      - name: Package, Align & Sign APK
+        run: |
+          cd out/apk
+          zip -r ../unsigned.apk classes.dex lib/
+          cd ../..
+          $BUILD_TOOLS/zipalign -f -p 4 out/unsigned.apk out/aligned.apk
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GeoAMR,O=HarbElFarakh,C=EG"
+          $BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out HarbElFarakh-release.apk out/aligned.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HarbElFarakh-APK
           path: HarbElFarakh-release.apk
