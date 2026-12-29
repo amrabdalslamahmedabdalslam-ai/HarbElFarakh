@@ -106,8 +106,8 @@ public class GameView extends View {
     private boolean newHighScore = false;
 
     // Player state
-    private float px = VW * 0.5f, py = VH - 200f;
-    private float targetPx = VW * 0.5f, targetPy = VH - 200f;
+    private float px = VW * 0.5f, py = VH - 205f;
+    private float targetPx = VW * 0.5f;
     private float bankAngle = 0f;
     private float fireTimer = 0f;
     private float heat = 0f;
@@ -117,8 +117,8 @@ public class GameView extends View {
     private float rockSpawnTimer = 2.0f;
     private float satFireTimer = 0f;
     private int draggingPointerId = -1;
-    private float dragStartX = 0f, dragStartY = 0f;
-    private float dragShipStartX = 0f, dragShipStartY = 0f;
+    private float dragStartX = 0f;
+    private float dragShipStartX = 0f;
 
     // Active entities
     private static class Bullet {
@@ -270,7 +270,6 @@ public class GameView extends View {
         px = VW * 0.5f;
         py = VH - 205f;
         targetPx = px;
-        targetPy = py;
         bankAngle = 0f;
         draggingPointerId = -1;
 
@@ -398,13 +397,12 @@ public class GameView extends View {
         }
         if (state != STATE_PLAYING) return;
 
-        // Smooth ship movement & bank roll
+        // Keep the ship in the classic lower firing lane; only horizontal steering is needed.
         float prevX = px;
         float lerp = 1f - (float) Math.exp(-22f * dt);
         px += (targetPx - px) * lerp;
-        py += (targetPy - py) * lerp;
+        py = VH - 205f;
         px = Math.max(52f, Math.min(VW - 52f, px));
-        py = Math.max(360f, Math.min(VH - 95f, py));
         float velX = (px - prevX) / Math.max(0.001f, dt);
         float desiredBank = Math.max(-28f, Math.min(28f, velX * 0.045f));
         bankAngle += (desiredBank - bankAngle) * (1f - (float) Math.exp(-14f * dt));
@@ -2105,18 +2103,14 @@ public class GameView extends View {
                 // Start smooth relative ship dragging
                 draggingPointerId = e.getPointerId(idx);
                 dragStartX = tx;
-                dragStartY = ty;
                 dragShipStartX = px;
-                dragShipStartY = py;
                 return true;
             }
         } else if (action == MotionEvent.ACTION_MOVE && state == STATE_PLAYING) {
             int pIdx = e.findPointerIndex(draggingPointerId);
             if (pIdx >= 0) {
                 float curX = (e.getX(pIdx) - offsetX) / viewScale;
-                float curY = (e.getY(pIdx) - offsetY) / viewScale;
                 targetPx = Math.max(52f, Math.min(VW - 52f, dragShipStartX + (curX - dragStartX) * 1.08f));
-                targetPy = Math.max(360f, Math.min(VH - 95f, dragShipStartY + (curY - dragStartY) * 1.08f));
             }
             return true;
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP
