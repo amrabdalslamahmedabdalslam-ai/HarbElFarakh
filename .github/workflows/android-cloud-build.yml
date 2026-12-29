@@ -57,8 +57,8 @@ jobs:
             ndk;26.3.11579264
 
       - name: Build Debug APK
-        # بيئة السحابة أوسع ذاكرة — لا حاجة لقيود الذاكرة المحلية هنا
-        run: ./gradlew assembleDebug --console=plain
+        # بيئة السحابة أوسع ذاكرة — نتجاوز قيود gradle.properties المحلية (1024m/workers=2)
+        run: ./gradlew assembleDebug --console=plain -Dorg.gradle.jvmargs=-Xmx3072m -Dorg.gradle.workers.max=4
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

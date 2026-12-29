@@ -37,6 +37,7 @@ JavaVM* gVm = nullptr;
 jobject gListener = nullptr;      // GlobalRef للمستمع في Java
 jmethodID gOnSoundEvent = nullptr;
 jmethodID gOnGameState = nullptr;
+std::mutex gListenerMutex; // يحمي تبديل المستمع مقابل استدعاءات خيط الرسم
 
 std::mutex gLifecycleMutex;
 std::unique_ptr<harb::GameEngine> gEngine;
@@ -54,6 +55,7 @@ void clearPendingException(JNIEnv* env, const char* where) {
 }
 
 void forwardEvents(JNIEnv* env, const std::vector<harb::Event>& events) {
+    std::lock_guard<std::mutex> lock(gListenerMutex);
     if (!env || !gListener || !gOnSoundEvent) return;
     for (const auto& e : events) {
         env->CallVoidMethod(gListener, gOnSoundEvent, jint(e.type));
@@ -62,6 +64,7 @@ void forwardEvents(JNIEnv* env, const std::vector<harb::Event>& events) {
 }
 
 void forwardState(JNIEnv* env, int stateCode) {
+    std::lock_guard<std::mutex> lock(gListenerMutex);
     if (!env || !gListener || !gOnGameState) return;
     env->CallVoidMethod(gListener, gOnGameState, jint(stateCode));
     clearPendingException(env, "onGameStateChanged");
@@ -141,6 +144,7 @@ JNIEXPORT void JNICALL
 Java_com_harbelfarakh_game_NativeBridge_nativeSetListener(
         JNIEnv* env, jclass /*clazz*/, jobject listener) {
     env->GetJavaVM(&gVm);
+    std::lock_guard<std::mutex> lock(gListenerMutex);
     if (gListener) {
         env->DeleteGlobalRef(gListener);
         gListener = nullptr;
@@ -182,7 +186,10 @@ Java_com_harbelfarakh_game_NativeBridge_nativeInit(JNIEnv* env, jclass /*clazz*/
     if (!gEngine) {
         gEngine = std::make_unique<harb::GameEngine>();
         gEngine->init();
-        LOGI("engine created");
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        gEngine->seedRandom(uint32_t(ms & 0xffffffffu) ^ 0x9e3779b9u);
+        LOGI("engine created (time-seeded)");
     }
 }
 
