@@ -44,8 +44,8 @@
     <Button
         android:id="@+id/missileButton"
         style="@style/Widget.Button.Icon"
-        android:layout_width="76dp"
-        android:layout_height="76dp"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
         android:layout_gravity="bottom|end"
         android:layout_margin="22dp"
         android:text="🚀" />
@@ -71,13 +71,7 @@
         android:background="@drawable/panel_bg"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="🐔"
-            android:textSize="28sp" />
+        android:padding="24dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -85,7 +79,7 @@
             android:layout_marginTop="4dp"
             android:text="@string/menu_title"
             android:textColor="#FFD93D"
-            android:textSize="30sp"
+            android:textSize="36sp"
             android:textStyle="bold" />
 
         <TextView
@@ -102,7 +96,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="سرب من الدجاج الغازي يقذف البيض على الأرض…\nوالسفينة الأخيرة بين يديك!"
+            android:text="سرب دجاج غازي يهاجم الأرض — والسفينة الأخيرة بين يديك!"
             android:textColor="#EDE7FF"
             android:textSize="16sp" />
 
@@ -111,7 +105,7 @@
             android:id="@+id/missionRows"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:orientation="vertical" />
 
         <Button
@@ -119,8 +113,8 @@
             style="@style/Widget.Button.Primary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:minWidth="220dp"
+            android:layout_marginTop="14dp"
+            android:minWidth="300dp"
             android:text="@string/start_game" />
 
         <TextView
@@ -159,7 +153,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:minWidth="200dp"
+            android:minWidth="260dp"
             android:text="@string/resume_game" />
 
         <Button
@@ -168,7 +162,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:minWidth="200dp"
+            android:minWidth="260dp"
             android:text="@string/back_to_menu" />
     </LinearLayout>
 
@@ -181,7 +175,7 @@
         android:background="@drawable/panel_bg"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="26dp"
+        android:padding="30dp"
         android:visibility="gone">
 
         <TextView
@@ -189,7 +183,7 @@
             android:layout_height="wrap_content"
             android:text="@string/mission_clear_title"
             android:textColor="#7CFC9A"
-            android:textSize="30sp"
+            android:textSize="34sp"
             android:textStyle="bold" />
 
         <TextView
@@ -208,7 +202,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:textColor="#FFD93D"
-            android:textSize="38sp"
+            android:textSize="46sp"
             android:textStyle="bold" />
 
         <TextView
@@ -217,7 +211,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="#FFD93D"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <Button
@@ -226,7 +220,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:minWidth="240dp"
+            android:minWidth="300dp"
             android:text="@string/next_mission" />
 
         <Button
@@ -235,7 +229,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:minWidth="240dp"
+            android:minWidth="300dp"
             android:text="@string/replay_mission" />
 
         <Button
@@ -244,7 +238,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:minWidth="240dp"
+            android:minWidth="300dp"
             android:text="@string/missions_map" />
     </LinearLayout>
 
@@ -257,7 +251,7 @@
         android:background="@drawable/panel_bg"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="26dp"
+        android:padding="30dp"
         android:visibility="gone">
 
         <TextView
@@ -265,7 +259,7 @@
             android:layout_height="wrap_content"
             android:text="@string/game_over_title"
             android:textColor="#FF5252"
-            android:textSize="32sp"
+            android:textSize="36sp"
             android:textStyle="bold" />
 
         <TextView
@@ -274,7 +268,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:textColor="#FFFFFF"
-            android:textSize="22sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
@@ -283,7 +277,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="#FFD93D"
-            android:textSize="16sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <Button
@@ -292,7 +286,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:minWidth="220dp"
+            android:minWidth="300dp"
             android:text="@string/restart_game" />
 
         <Button
@@ -301,7 +295,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:minWidth="220dp"
+            android:minWidth="300dp"
             android:text="@string/missions_map" />
     </LinearLayout>
 

@@ -762,6 +762,28 @@ void GameEngine::update(float dt) {
     if (state_ == GameState::Menu || state_ == GameState::GameOver ||
         state_ == GameState::MissionComplete) {
         moveChickens(dt); // حركة عرض هادئة بدون أي قتال
+        // لا تجميد خلف اللوحات: المقذوفات والقوى تنساب وتختفي تدريجياً
+        for (auto& b : bullets_) {
+            b.pos = b.pos + b.vel * dt;
+            if (b.pos.y < -20.f || b.pos.x < -20.f || b.pos.x > kWorldW + 20.f) b.alive = false;
+        }
+        for (auto& e : eggs_) {
+            e.pos = e.pos + e.vel * dt;
+            e.rot += e.vr * dt;
+            if (e.pos.y > kWorldH + 24.f || e.pos.x < -24.f || e.pos.x > kWorldW + 24.f) e.alive = false;
+        }
+        for (auto& p : powerUps_) {
+            p.pos.y += 60.f * dt;
+            p.pos.x += std::sin(time_ * 3.f + p.phase) * 22.f * dt;
+            if (p.pos.y > kWorldH + 24.f) p.alive = false;
+        }
+        auto eraseDeadIdle = [](auto& v) {
+            v.erase(std::remove_if(v.begin(), v.end(),
+                                    [](const auto& o) { return !o.alive; }), v.end());
+        };
+        eraseDeadIdle(bullets_);
+        eraseDeadIdle(eggs_);
+        eraseDeadIdle(powerUps_);
         return;
     }
 

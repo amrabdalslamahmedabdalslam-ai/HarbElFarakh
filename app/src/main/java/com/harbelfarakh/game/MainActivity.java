@@ -224,14 +224,27 @@ public class MainActivity extends Activity implements GameEventListener {
             }
             final int idx = i;
             boolean isUnlocked = i < unlocked;
+            boolean isNext = isUnlocked && i == unlocked - 1;
             Button b = new Button(this);
-            b.setText((i + 1) + ". " + missionNameAr(i)
-                    + (isUnlocked ? "\n" + starsText(settingsManager.getMissionStars(i))
-                                  : "\n🔒 مقفلة"));
-            b.setTextSize(12);
+            String line1 = (i + 1) + ". " + missionNameAr(i);
+            String line2 = isUnlocked
+                    ? starsText(settingsManager.getMissionStars(i)) : "🔒 مقفلة";
+            android.text.SpannableString label =
+                    new android.text.SpannableString(line1 + "\n" + line2);
+            if (isUnlocked) {
+                label.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFD93D),
+                        line1.length() + 1, label.length(),
+                        android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            b.setText(label);
+            b.setTextSize(13);
             b.setEnabled(isUnlocked);
-            if (!isUnlocked) b.setAlpha(0.45f);
-            b.setPadding(6, 14, 6, 14);
+            if (!isUnlocked) b.setAlpha(0.5f);
+            b.setBackgroundResource(isNext
+                    ? R.drawable.btn_primary : R.drawable.btn_secondary);
+            b.setTextColor(isNext ? 0xFF3D2400 : 0xFFFFFFFF);
+            if (!isUnlocked) b.setTextColor(0xFFB9AFD9);
+            b.setPadding(8, 12, 8, 12);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             lp.setMargins(3, 3, 3, 3);
