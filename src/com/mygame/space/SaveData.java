@@ -7,20 +7,28 @@ public class SaveData {
     private static final String PREFS_MAIN = "chicken_pro";
     private static final String PREFS_CI4 = "ci4";
 
+    public static final int NUM_MISSIONS = 12;
+    public static final int DIFF_ROOKIE = 0;
+    public static final int DIFF_VETERAN = 1;
+    public static final int DIFF_SUPERSTAR = 2;
+
     public int coins = 0;
     public int highScore = 0;
     public int totalKills = 0;
     public int selPlane = 0;
     public int unlockedPlanes = 1; // bitmask for 10 planes
-    public int nukes = 2;
+    public int nukes = 3;
     public int satellites = 0; // max 4
     public int keys = 0;
     public int food = 0;
     public int activeWeapon = 0;
+    public int difficulty = DIFF_ROOKIE;
     public int[] planeUpgrades = new int[10];
     public int[] weaponLevels = new int[10];
     public int unlockedWeapons = 1; // bitmask, Ion always unlocked
-    public int[] starsEarned = new int[101]; // 1..100
+    public int[] missionMedals = new int[NUM_MISSIONS + 1]; // 1..12, 0..3 medals
+    public int[] missionBestWave = new int[NUM_MISSIONS + 1]; // 1..12, 0..10 waves
+    public int[] missionBestScore = new int[NUM_MISSIONS + 1]; // 1..12
     public boolean muteMusic = false;
     public boolean muteSfx = false;
     public boolean vibrate = true;
@@ -31,17 +39,18 @@ public class SaveData {
         prefs = ctx.getSharedPreferences(PREFS_MAIN, Context.MODE_PRIVATE);
         SharedPreferences legacy = ctx.getSharedPreferences(PREFS_CI4, Context.MODE_PRIVATE);
 
-        coins = prefs.getInt("coins", 100);
+        coins = prefs.getInt("coins", 150);
         highScore = prefs.getInt("highScore", 0);
         totalKills = prefs.getInt("totalKills", 0);
         selPlane = clamp(prefs.getInt("sel", 0), 0, 9);
         unlockedPlanes = prefs.getInt("unl", 1) | 1;
-        nukes = prefs.getInt("nukes", 2);
+        nukes = prefs.getInt("nukes", 3);
         satellites = clamp(prefs.getInt("sats", legacy.getInt("s", 0)), 0, 4);
         keys = prefs.getInt("keys", legacy.getInt("k", 0));
         food = prefs.getInt("food", legacy.getInt("f", 0));
         activeWeapon = clamp(prefs.getInt("wepIdx", legacy.getInt("w", 0)), 0, 9);
         unlockedWeapons = prefs.getInt("unlWep", 1) | 1 | (1 << activeWeapon);
+        difficulty = clamp(prefs.getInt("difficulty", DIFF_ROOKIE), DIFF_ROOKIE, DIFF_SUPERSTAR);
 
         boolean oldMute = prefs.getBoolean("mute", false);
         muteMusic = prefs.getBoolean("muteMusic", oldMute);
@@ -54,8 +63,22 @@ public class SaveData {
             int defWL = (i == activeWeapon) ? legacyWepLvl : 1;
             weaponLevels[i] = clamp(prefs.getInt("wl_" + i, defWL), 1, 12);
         }
-        for (int i = 1; i <= 100; i++) {
-            starsEarned[i] = clamp(prefs.getInt("st_" + i, 0), 0, 3);
+
+        // Load new 12-mission progress; gently migrate legacy st_1..100 if present
+        boolean hasMissionKeys = prefs.contains("mm_1");
+        for (int m = 1; m <= NUM_MISSIONS; m++) {
+            if (hasMissionKeys) {
+                missionMedals[m] = clamp(prefs.getInt("mm_" + m, 0), 0, 3);
+                missionBestWave[m] = clamp(prefs.getInt("mw_" + m, 0), 0, 10);
+                missionBestScore[m] = prefs.getInt("ms_" + m, 0);
+            } else {
+                // Map old level 1..100 roughly into missions 1..12
+                int legacyLvl = Math.min(100, (m - 1) * 8 + 1);
+                int oldSt = clamp(prefs.getInt("st_" + legacyLvl, 0), 0, 3);
+                missionMedals[m] = oldSt;
+                missionBestWave[m] = oldSt > 0 ? 10 : 0;
+                missionBestScore[m] = 0;
+            }
         }
     }
 
@@ -72,6 +95,7 @@ public class SaveData {
         e.putInt("food", food);
         e.putInt("wepIdx", activeWeapon);
         e.putInt("unlWep", unlockedWeapons);
+        e.putInt("difficulty", difficulty);
         e.putBoolean("mute", muteMusic && muteSfx);
         e.putBoolean("muteMusic", muteMusic);
         e.putBoolean("muteSfx", muteSfx);
@@ -80,8 +104,10 @@ public class SaveData {
             e.putInt("upg_" + i, planeUpgrades[i]);
             e.putInt("wl_" + i, weaponLevels[i]);
         }
-        for (int i = 1; i <= 100; i++) {
-            e.putInt("st_" + i, starsEarned[i]);
+        for (int m = 1; m <= NUM_MISSIONS; m++) {
+            e.putInt("mm_" + m, missionMedals[m]);
+            e.putInt("mw_" + m, missionBestWave[m]);
+            e.putInt("ms_" + m, missionBestScore[m]);
         }
         e.apply();
     }
@@ -102,32 +128,50 @@ public class SaveData {
         unlockedWeapons |= (1 << idx);
     }
 
-    public boolean isLevelOpen(int lvl) {
-        if (lvl <= 1) return true;
-        if (lvl > 100) return false;
-        return starsEarned[lvl - 1] > 0;
+    public boolean isMissionOpen(int mission) {
+        if (mission <= 1) return true;
+        if (mission > NUM_MISSIONS) return false;
+        return missionMedals[mission - 1] > 0;
     }
 
-    public int getHighestUnlockedLevel() {
+    public int getHighestUnlockedMission() {
         int hi = 1;
-        for (int i = 1; i <= 100; i++) {
-            if (isLevelOpen(i)) hi = i;
+        for (int m = 1; m <= NUM_MISSIONS; m++) {
+            if (isMissionOpen(m)) hi = m;
         }
         return hi;
     }
 
-    public int getTotalStars() {
+    public int getTotalMedals() {
         int total = 0;
-        for (int i = 1; i <= 100; i++) total += starsEarned[i];
+        for (int m = 1; m <= NUM_MISSIONS; m++) total += missionMedals[m];
         return total;
     }
 
+    public String getDifficultyName() {
+        if (difficulty == DIFF_VETERAN) return "محترف";
+        if (difficulty == DIFF_SUPERSTAR) return "أسطوري";
+        return "مبتدئ";
+    }
+
+    public float getDifficultyHpMult() {
+        if (difficulty == DIFF_VETERAN) return 1.45f;
+        if (difficulty == DIFF_SUPERSTAR) return 2.0f;
+        return 1.0f;
+    }
+
+    public float getDifficultyRewardMult() {
+        if (difficulty == DIFF_VETERAN) return 1.5f;
+        if (difficulty == DIFF_SUPERSTAR) return 2.2f;
+        return 1.0f;
+    }
+
     public String getRankTitle() {
-        if (totalKills >= 1200) return "أسطورة المجرة GeoAMR";
-        if (totalKills >= 600) return "مارشال الفضاء";
-        if (totalKills >= 300) return "قائد الأسطول";
-        if (totalKills >= 140) return "نقيب مجري";
-        if (totalKills >= 50) return "ملازم طيار";
+        if (totalKills >= 1600) return "أسطورة المجرة GeoAMR";
+        if (totalKills >= 850) return "مارشال الفضاء";
+        if (totalKills >= 420) return "قائد الأسطول";
+        if (totalKills >= 180) return "نقيب مجري";
+        if (totalKills >= 60) return "ملازم طيار";
         return "مجند فضائي";
     }
 

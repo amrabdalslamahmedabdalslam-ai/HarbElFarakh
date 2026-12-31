@@ -1098,4 +1098,118 @@ public class GameAssets {
         p.setAlpha(255);
         c.restore();
     }
+
+    /** Glossy parachute canopy swaying above parachuting chickens. */
+    public void drawParachute(Canvas c, float x, float y, float phase, int color) {
+        float sway = (float) Math.sin(phase * 4.2f) * 8f;
+        c.save();
+        c.translate(x, y - 48f);
+        c.rotate(sway);
+        // Cords attached to chicken shoulders
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.8f);
+        p.setColor(0xCCE0F7FA);
+        c.drawLine(-28, 0, -14, 34, p);
+        c.drawLine(0, 0, 0, 34, p);
+        c.drawLine(28, 0, 14, 34, p);
+        p.setStyle(Paint.Style.FILL);
+        // Striped parachute dome
+        rf.set(-34, -28, 34, 24);
+        p.setColor(color);
+        c.drawArc(rf, 180, 180, true, p);
+        p.setColor(0xEEFFFFFF);
+        rf.set(-13, -28, 13, 24);
+        c.drawArc(rf, 180, 180, true, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2f);
+        p.setColor(0xAA0D1B2A);
+        rf.set(-34, -28, 34, 24);
+        c.drawArc(rf, 180, 180, true, p);
+        p.setStyle(Paint.Style.FILL);
+        c.restore();
+    }
+
+    /** Iconic big golden Whole Roast Chicken pickup (worth 5x food!). */
+    public void drawWholeRoast(Canvas c, float x, float y, float rotDeg, float scale) {
+        drawGlow(c, glowGold, x, y, 40f * scale, 120);
+        c.save();
+        c.translate(x, y);
+        c.rotate(rotDeg * 0.4f);
+        c.scale(scale, scale);
+
+        // Two crossed drumstick bones
+        p.setColor(0xFFF5F2EC);
+        c.drawRoundRect(-24, 6, -4, 15, 4, 4, p);
+        c.drawCircle(-26, 7, 5, p);
+        c.drawCircle(-26, 14, 5, p);
+        c.drawRoundRect(4, 6, 24, 15, 4, 4, p);
+        c.drawCircle(26, 7, 5, p);
+        c.drawCircle(26, 14, 5, p);
+
+        // Plump crispy golden roast body
+        p.setShader(drumstickGrad);
+        rf.set(-24, -18, 24, 18);
+        c.drawOval(rf, p);
+        p.setShader(null);
+        // Glossy highlights
+        p.setColor(0xAAFFFFFF);
+        rf.set(-14, -12, 4, -4);
+        c.drawOval(rf, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2f);
+        p.setColor(0x664A1E04);
+        rf.set(-24, -18, 24, 18);
+        c.drawOval(rf, p);
+        p.setStyle(Paint.Style.FILL);
+        c.restore();
+    }
+
+    /** Iconic Chicken Invaders Atomic Powerup (+1 weapon level immediately). */
+    public void drawAtomPowerup(Canvas c, float x, float y, float time) {
+        float pulse = 1f + 0.08f * (float) Math.sin(time * 10f);
+        drawGlow(c, glowCyan, x, y, 38f * pulse, 155);
+        c.save();
+        c.translate(x, y);
+        c.scale(pulse, pulse);
+        p.setColor(0xDD0A1D3B);
+        c.drawCircle(0, 0, 20f, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.6f);
+        rf.set(-18f, -7.5f, 18f, 7.5f);
+        for (int i = 0; i < 3; i++) {
+            c.save();
+            c.rotate(time * 130f + i * 60f);
+            p.setColor(i == 0 ? 0xFF00E5FF : (i == 1 ? 0xFFFFEA00 : 0xFFFF40FF));
+            c.drawOval(rf, p);
+            c.restore();
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.WHITE);
+        c.drawCircle(0, 0, 5.5f, p);
+        c.restore();
+    }
+
+    /** Classic Chicken Invaders cracked egg splat on bottom screen edge. */
+    public void drawEggSplat(Canvas c, float x, float y, float alpha) {
+        int a = Math.max(0, Math.min(255, (int) (alpha * 255f)));
+        if (a <= 4) return;
+        c.save();
+        c.translate(x, y);
+        p.setColor(0xFFFFF8E8);
+        p.setAlpha(a);
+        rf.set(-34, -12, 34, 14);
+        c.drawOval(rf, p);
+        c.drawCircle(-22, -6, 12, p);
+        c.drawCircle(24, -4, 10, p);
+        p.setColor(0xFFFFC107);
+        p.setAlpha(a);
+        rf.set(-13, -10, 13, 8);
+        c.drawOval(rf, p);
+        p.setColor(0xFFFFFFFF);
+        p.setAlpha((int) (a * 0.7f));
+        c.drawCircle(-4, -5, 3f, p);
+        p.setAlpha(255);
+        c.restore();
+    }
 }
+

@@ -3,9 +3,6 @@ package com.mygame.space;
 import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
-import android.graphics.Color;
-import android.view.Gravity;
-import android.widget.*;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -14,8 +11,6 @@ public class MainActivity extends Activity {
     private SaveData saveData;
     private SoundManager soundManager;
     private GameView gameView;
-    private NativeGameSurface nativeSurface;
-    private boolean useGL=false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,11 +26,10 @@ public class MainActivity extends Activity {
         saveData = new SaveData(this);
         soundManager = new SoundManager(this, saveData);
         gameView = new GameView(this, saveData, soundManager);
-        FrameLayout r=new FrameLayout(this);r.addView(gameView);nativeSurface=new NativeGameSurface(this);nativeSurface.setVisibility(View.GONE);r.addView(nativeSurface);Button b=new Button(this);b.setText("C++ GL");b.setTextColor(Color.WHITE);r.addView(b,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START));b.setOnClickListener(v->toggleGL(b));setContentView(r);
+        setContentView(gameView);
     }
 
     @SuppressWarnings("deprecation")
-    private void toggleGL(Button b){useGL=!useGL;if(useGL){gameView.pauseLoop();gameView.setVisibility(View.GONE);nativeSurface.setVisibility(View.VISIBLE);nativeSurface.onResume();b.setText("Java UI");}else{nativeSurface.onPause();nativeSurface.setVisibility(View.GONE);gameView.setVisibility(View.VISIBLE);gameView.resumeLoop();b.setText("C++ GL");}}
     private void hideSystemUI() {
         if (Build.VERSION.SDK_INT >= 19) {
             View decor = getWindow().getDecorView();
@@ -82,10 +76,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (gameView != null) {
-            gameView.pauseLoop();
-            gameView.nativeDestroy();
-        }
+        if (gameView != null) gameView.pauseLoop();
         if (soundManager != null) soundManager.release();
     }
 }
